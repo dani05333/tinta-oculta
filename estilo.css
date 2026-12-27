@@ -43,9 +43,9 @@ h1,h2{font-family:"Sitka Banner","Sitka Text",Georgia,serif;font-weight:600;marg
 .m-acrilico button::before{background:#f1f1ee!important;clip-path:polygon(28% 20%,72% 20%,72% 60%,100% 100%,0 100%,28% 60%)!important}.m-acrilico button::after{background:linear-gradient(#f1f1ee 0 8px,var(--c) 8px)!important}
 .m-acuarela button::before{display:none}.m-acuarela button::after{top:10px!important;height:44px;bottom:auto!important;border-radius:7px;border:2px solid #f4f4f1;background:radial-gradient(circle at 40% 30%,#fff6,#0000 45%),var(--c)!important}
 dialog{border:0;border-radius:6px;background:var(--papel);color:var(--tinta);padding:24px 28px;width:min(620px,94vw);box-shadow:0 20px 60px #0008}dialog::backdrop{background:#101d1dcc}
-dialog h2{font-size:30px}dialog h3{margin:18px 0 6px;font-size:15px}dialog button,#difs label,#mats label{color:var(--tinta);background:#0000000f}dialog button:hover{background:#0002}
-#difs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#mats{grid-template-columns:1fr 1fr}#difs label,#mats label{display:block;padding:9px 11px;border-radius:6px;cursor:pointer;border:2px solid transparent}
-#difs small,#mats small{display:block;color:var(--gris);font-size:13px}label:has(input[type=radio]:checked){border-color:var(--tinta)!important;background:#f4b63f55!important}
+dialog h2{font-size:30px}dialog h3{margin:18px 0 6px;font-size:15px}dialog button,#difs label,#mats label,#ncol label{color:var(--tinta);background:#0000000f}dialog button:hover{background:#0002}
+#difs,#ncol{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#mats{grid-template-columns:1fr 1fr}#difs label,#mats label,#ncol label{display:block;padding:9px 11px;border-radius:6px;cursor:pointer;border:2px solid transparent}
+#difs small,#mats small,#ncol small{display:block;color:var(--gris);font-size:13px}label:has(input[type=radio]:checked){border-color:var(--tinta)!important;background:#f4b63f55!important}
 label:has(input[type=radio]:focus-visible){outline:3px solid var(--acento)}input[type=radio]{position:absolute;opacity:0}
 dialog menu{display:flex;justify-content:flex-end;gap:8px;padding:0;margin:18px 0 0}.pri{background:var(--tinta)!important;color:#fff!important}
 #final{text-align:center}#final p{margin:0;color:var(--gris)}#final img{width:100%;margin-top:14px;border:1px solid var(--linea)}
@@ -60,3 +60,7 @@ dialog menu{display:flex;justify-content:flex-end;gap:8px;padding:0;margin:18px 
  #mesa{grid-template:auto auto minmax(0,1fr) auto 118px/minmax(0,1fr);grid-template-areas:"b" "l" "v" "u" "c"}
  .barra{flex-wrap:wrap;padding-block:6px}#leyenda{margin:10px 10px 0;max-height:150px;padding:10px}#leyenda p{margin-bottom:4px}#leyenda ol{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
  #vista{margin:10px}#utiles{margin:0 10px 10px;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 16px}#materiales{display:flex;flex-wrap:wrap}#utiles .tip{display:none}}
+
+.nueva{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:220px;background:none!important;border:2px dashed #ffffff80;color:#fff;box-shadow:none}.nueva:hover{border-color:var(--acento)}.nueva span{font-size:64px;line-height:1}.nueva small{color:#dbe7e3}
+#foto{width:min(820px,96vw)}.par{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.par figure{margin:0}.par canvas{width:100%;display:block;border:1px solid var(--linea);aspect-ratio:3/2}#encuadre{cursor:grab;touch-action:none}.par figcaption{font-size:13px;color:var(--gris);margin-top:4px}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.campos input{display:block;width:100%;margin-top:4px}.campos input[type=text]{padding:7px 9px;border:1px solid #8b9294;border-radius:6px;font-size:16px;background:#fff;color:var(--tinta);-webkit-user-select:text;user-select:text}.campos input[type=range]{accent-color:var(--tinta);height:34px}

@@ -5,10 +5,11 @@ function azar(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);
 
 async function crearPagina(dibujo,dif){
   const N=LW*LH, S=DIFICULTAD[dif].paso;
-  const img=new Image(); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgDe(dibujo)); await img.decode();
+  const propio=dibujo.mapa; let px=null; // las fotos ya vienen convertidas en mapa de colores
+  if(!propio){const img=new Image(); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgDe(dibujo)); await img.decode();
   const cv=document.createElement('canvas'); cv.width=LW; cv.height=LH;
   const cx=cv.getContext('2d',{willReadFrequently:true}); cx.drawImage(img,0,0);
-  const px=new Uint32Array(cx.getImageData(0,0,LW,LH).data.buffer);
+  px=new Uint32Array(cx.getImageData(0,0,LW,LH).data.buffer);}
   const mapa=new Map(CAJA.map(c=>[(255<<24|c.rgb[2]<<16|c.rgb[1]<<8|c.rgb[0])>>>0,c.i]));
   const cerca=v=>{let b=0,m=1e9;for(const c of CAJA){const d=(c.rgb[0]-(v&255))**2+(c.rgb[1]-(v>>8&255))**2+(c.rgb[2]-(v>>16&255))**2;if(d<m){m=d;b=c.i}}mapa.set(v,b);return b};
   // 1. celdas irregulares que rompen la silueta
@@ -20,6 +21,7 @@ async function crearPagina(dibujo,dif){
     const wx=x+Math.sin(y/S*2.1+x/S*.7)*S*.17, wy=y+Math.sin(x/S*2.3-y/S*.6)*S*.17;
     const ci=Math.floor(wx/S)+2, cj=Math.floor(wy/S)+2; let b=0,m=1e9;
     for(let j=Math.max(0,cj-1);j<=cj+1&&j<gh;j++)for(let i=Math.max(0,ci-1);i<=ci+1&&i<gw;i++){const k=j*gw+i,dx=wx-sx[k],dy=wy-sy[k],d=dx*dx+dy*dy;if(d<m){m=d;b=k}}
+    if(propio){clave[p]=b*64+propio[(y>>1)*(LW>>1)+(x>>1)];continue}
     const v=px[p]; clave[p]=b*64+(mapa.has(v)?mapa.get(v):cerca(v));
   }
   // 2. componentes conexas
@@ -53,7 +55,7 @@ async function crearPagina(dibujo,dif){
     if(padre[r]!==r||area[r]>S*S*.45) continue;
     let mejor=-1,m=0,otro=-1,mo=0;
     for(const [n,b] of vec[r]){ if(color[n]===color[r]){if(b>m){m=b;mejor=n}} else if(b>mo){mo=b;otro=n} }
-    const d=mejor>=0?mejor:area[r]<150?otro:-1; if(d<0) continue;
+    const d=mejor>=0?mejor:area[r]<(propio?S*S*.14:150)?otro:-1; if(d<0) continue;
     funde(r,d);
   }
   const nuevo=new Int32Array(area.length).fill(-1), zonas=[], z=new Uint16Array(N);

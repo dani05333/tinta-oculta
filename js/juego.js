@@ -5,32 +5,36 @@ const tam=Object.fromEntries(Object.entries(MATERIALES).map(([k,m])=>[k,m.t]));
 // ---------- galería ----------
 async function galeria(){
   $('#mesa').hidden=true;$('#galeria').hidden=false;pag=null;
-  let obras=new Map();try{obras=await Guardado.obras()}catch(e){console.error(e)}
-  $('#laminas').replaceChildren(...DIBUJOS.map((d,i)=>{
+  let obras=new Map(),propias=[];try{[obras,propias]=await Promise.all([Guardado.obras(),Guardado.propias()])}catch(e){console.error(e)}
+  $('#laminas').replaceChildren(...[...DIBUJOS,...propias].map((d,i)=>{
     const mias=Object.keys(DIFICULTAD).map(f=>obras.get(d.id+'-'+f)).filter(Boolean).sort((a,b)=>b.fecha-a.fecha),o=mias[0],b=document.createElement('button');b.className='lam';
     if(o){const im=new Image();im.src=o.mini;im.alt='';b.append(im)}else b.append(muestra(i));
-    const t=document.createElement('b'),s=document.createElement('small');t.textContent=o?.fin?d.titulo:'Misterio '+(i+1);
-    s.textContent=d.tema+(o?` · ${Math.floor(o.avance*100)}% · ${DIFICULTAD[o.dif].n}`:' · sin empezar');b.append(t,s);b.onclick=()=>preparar(d,i,obras,o);return b}));
+    const t=document.createElement('b'),s=document.createElement('small');t.textContent=nombre(d,i,o?.fin);
+    s.textContent=d.tema+(o?` · ${Math.floor(o.avance*100)}% · ${DIFICULTAD[o.dif].n}`:' · sin empezar');b.append(t,s);b.onclick=()=>preparar(d,i,obras,o);return b}),botonFoto());
 }
+const nombre=(d,i,fin)=>d.mapa||fin?d.titulo:`Misterio ${i+1}`;
+function botonFoto(){const b=document.createElement('button');b.className='lam nueva';b.innerHTML='<span aria-hidden="true">+</span><b>Crear con mi foto</b><small>La foto no sale de este equipo</small>';
+  b.onclick=()=>Foto.elegir(async p=>{await galeria();preparar(p,0,new Map())});return b}
 function muestra(i){ // papel con celdas al azar: no revela nada
   const c=document.createElement('canvas');c.width=360;c.height=240;const x=c.getContext('2d'),r=azar(i*77+5),g=[];x.fillStyle='#fdfbf5';x.fillRect(0,0,360,240);x.strokeStyle='#8b9294';x.fillStyle='#6b7476';x.font='10px "Segoe UI",sans-serif';
   for(let a=0;a<=10;a++)for(let b=0;b<=7;b++)g.push([(a-.5+(r()-.5)*.6)*40,(b-.5+(r()-.5)*.6)*40]);
   x.beginPath();for(let a=0;a<=10;a++)for(let b=0;b<=7;b++){const p=g[a*8+b];for(const q of [a<10&&g[a*8+8+b],b<7&&g[a*8+b+1]])if(q){x.moveTo(...p);x.lineTo(...q)}x.fillText(1+(r()*24|0),p[0]+15,p[1]+24)}x.stroke();return c}
 function preparar(d,i,obras,o){
-  const dl=$('#preparar');dl.querySelector('h2').textContent=o?.fin?d.titulo:`Misterio ${i+1}`;
+  const dl=$('#preparar');dl.querySelector('h2').textContent=nombre(d,i,o?.fin);$('#eliminar').hidden=!d.mapa;
   const radio=(n,v,t,s,on)=>`<label><input type="radio" name="${n}" value="${v}" ${on?'checked':''}>${t}<small>${s}</small></label>`,sug=o?.dif||'media',av={facil:'Unas 350',media:'Unas 600',dificil:'Más de 1000'};
   $('#difs').innerHTML=Object.entries(DIFICULTAD).map(([k,f])=>{const g=obras.get(d.id+'-'+k);return radio('dif',k,f.n,g?`Llevas ${Math.floor(g.avance*100)}%`:av[k]+' zonas',k===sug)}).join('');
   $('#mats').innerHTML=Object.entries(MATERIALES).filter(([k])=>k!=='goma').map(([k,m])=>radio('mat',k,m.n,m.d,k===(o?.material||'lapiz'))).join('');
   const el=()=>dl.querySelector('[name=dif]:checked').value,act=()=>$('#borrar').hidden=!obras.has(d.id+'-'+el());$('#difs').onchange=act;act();
   dl.returnValue='no';dl.onclose=async()=>{const f=el(),m=dl.querySelector('[name=mat]:checked').value;
     if(dl.returnValue==='borrar'){if(!confirm('¿Borrar lo pintado en esta lámina y empezar de cero? No se puede deshacer.'))return;await Guardado.borrar(d.id+'-'+f);abrir(d,i,f,m)}
+    if(dl.returnValue==='eliminar'){if(confirm(`¿Eliminar la lámina «${d.titulo}» y todo lo que pintaste en ella? No se puede deshacer.`)){await Guardado.borrarPropia(d.id);galeria()}return}
     if(dl.returnValue==='si')abrir(d,i,f,m)};dl.showModal();
 }
 async function abrir(d,i,dif,mat){
   $('#cargando').hidden=false;await new Promise(r=>setTimeout(r,40));
   try{
     lienzo??=new Lienzo();clave=d.id+'-'+dif;const [p,cu]=await Promise.all([crearPagina(d,dif),Guardado.cuadros(clave)]);
-    lienzo.abrir(p,cu);pag=p;buscar=-1;color=-1;terminada=lienzo.progreso()>=.985;$('#tema').textContent=terminada?d.titulo:`Misterio ${i+1} · ${d.tema}`;
+    lienzo.abrir(p,cu);pag=p;buscar=-1;color=-1;terminada=lienzo.progreso()>=.985;$('#tema').textContent=terminada?d.titulo:`${nombre(d,i)} · ${d.tema}`;
     $('#galeria').hidden=true;$('#mesa').hidden=false;$('#estado').textContent='';
     $('#leyenda ol').innerHTML=p.usados.map(c=>`<li data-c="${c}"><button aria-pressed="false"><b>${p.num[c]}</b><i style="background:${CAJA[c].hex}"></i><span>${CAJA[c].nombre}</span></button></li>`).join('');
     ponColor(-1);ponMaterial(mat);verLineas(false);medir();ajustar();avance();
