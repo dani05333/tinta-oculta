@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>Tinta Oculta</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fbbf24' d='M4 28l3-10L22 3l7 7-15 15z'/%3E%3Cpath fill='%2333201a' d='M4 28l2-6 4 4z'/%3E%3C/svg%3E">
+<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="iconos/180.png"><meta name="theme-color" content="#213838"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tinta Oculta"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="estilo.css"></head><body>
+<main id="galeria">
+  <header><h1>Tinta Oculta</h1><p>Láminas por números que no dicen qué son hasta que las pintas.</p></header>
+  <div id="laminas"></div>
+  <footer><button id="llevar">Llevar mi avance a otro equipo</button><button id="traer">Traer avance desde un archivo</button><input id="archivo" type="file" hidden><span id="aviso" role="status"></span></footer>
+</main>
+<section id="mesa" hidden>
+  <div class="barra">
+    <button id="volver">← Láminas</button><span id="tema"></span>
+    <span class="prog"><i id="avance"></i></span><output id="pct">0%</output><span id="estado" role="status"></span>
+    <span class="hueco"></span>
+    <button id="deshacer" title="Ctrl+Z">Deshacer</button><button id="rehacer" title="Ctrl+Y">Rehacer</button>
+    <button id="ver" aria-pressed="false" title="Tecla V">Ver sin líneas</button><button id="exportar">Guardar imagen</button>
+  </div>
+  <aside id="leyenda"><h2>Colores de la lámina</h2><p>Búscalos en la caja de abajo. Pulsa un número y te señalo algunas zonas que faltan.</p><ol></ol></aside>
+  <div id="vista"><canvas id="cPintura"></canvas><canvas id="cLineas"></canvas><svg id="punta" width="1" height="1" aria-hidden="true"></svg>
+    <div class="zoom"><button id="menos" aria-label="Alejar">−</button><button id="ajustar" title="Tecla 0">Ajustar</button><button id="mas" aria-label="Acercar">+</button></div></div>
+  <aside id="utiles"><div id="materiales"></div>
+    <label>Grosor <input id="grosor" type="range" min="0" max="100"></label>
+    <label class="chk"><input id="adaptar" type="checkbox" checked> Punta que se adapta a los bordes</label>
+    <label class="chk"><input id="ayuda" type="checkbox"> No salirme de la línea</label>
+    <p class="tip"><span class="raton">Rueda: zoom<br>Botón derecho o espacio: mover</span><span class="tactil">Lápiz: pintar<br>Dos dedos: mover y zoom</span></p></aside>
+  <div id="caja"><div id="nombreColor"></div><div id="colores"></div></div>
+</section>
+<dialog id="preparar"><form method="dialog"><h2></h2><h3>¿Cuántas zonas?</h3><div id="difs"></div><h3>¿Con qué empiezas?</h3><div id="mats"></div>
+  <p class="tip">Puedes cambiar de material cuando quieras.</p><menu><button value="no">Cancelar</button><button id="borrar" value="borrar" hidden>Empezar de cero</button><button class="pri" value="si" autofocus>Abrir lámina</button></menu></form></dialog>
+<dialog id="final"><form method="dialog"><p>Era…</p><h2></h2><img alt="Tu lámina terminada"><menu><button value="seguir">Seguir retocando</button><button class="pri" value="galeria">Elegir otra lámina</button></menu></form></dialog>
+<div id="cargando" hidden>Preparando el papel…</div>
+<script src="js/colores.js"></script><script src="js/dibujos.js"></script><script src="js/pagina.js"></script><script src="js/guardado.js"></script><script src="js/punta.js"></script><script src="js/pintura.js"></script><script src="js/traslado.js"></script><script src="js/juego.js"></script>
+</body></html>
