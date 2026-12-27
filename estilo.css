@@ -12,16 +12,10 @@ h1,h2{font-family:"Sitka Banner","Sitka Text",Georgia,serif;font-weight:600;marg
 .lam{padding:12px 12px 10px;background:var(--papel);color:var(--tinta);border-radius:3px;text-align:left;box-shadow:0 8px 18px #0005;transition:transform .15s}
 .lam:hover{background:#fff;transform:translateY(-4px)}.lam canvas,.lam img{width:100%;aspect-ratio:3/2;display:block;border:1px solid var(--linea)}
 .lam b{display:block;font:600 21px "Sitka Text",Georgia,serif;margin-top:10px}.lam small{color:var(--gris);font-size:14px}
-#mesa{height:100%;display:grid;grid-template:46px minmax(0,1fr) 118px/196px minmax(0,1fr) 168px;grid-template-areas:"b b b" "l v u" "c c c"}
+#mesa{height:100%;display:grid;grid-template:46px minmax(0,1fr) 128px/minmax(0,1fr) 168px;grid-template-areas:"b b" "v u" "c c"}
 .barra{grid-area:b;display:flex;align-items:center;gap:9px;padding:0 12px;background:var(--mesa2);color:#fff;white-space:nowrap}.hueco{flex:1}
 .prog{width:130px;height:8px;border-radius:4px;background:#ffffff26;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--acento)}
 #pct{font-variant-numeric:lining-nums tabular-nums}#estado{font-size:13px;color:#bcd0cb;overflow:hidden;text-overflow:ellipsis}
-#leyenda{grid-area:l;background:var(--papel);margin:12px 0 12px 12px;padding:12px 8px 8px 12px;overflow:auto;border-radius:3px;box-shadow:0 4px 12px #0004}
-#leyenda h2{font-size:18px}#leyenda p{margin:4px 0 8px;font-size:13px;color:var(--gris)}#leyenda ol{list-style:none;margin:0;padding:0}
-#leyenda li button{display:flex;align-items:center;gap:8px;width:100%;padding:3px 5px;background:none;color:var(--tinta);text-align:left;line-height:1.15}
-#leyenda li button:hover{background:#0000000d}#leyenda li button[aria-pressed=true]{background:#f4b63f66}
-#leyenda li b{width:20px;text-align:right;font-variant-numeric:lining-nums tabular-nums}#leyenda li i{flex:none;width:24px;height:18px;border-radius:3px;border:1px solid #0003}
-#leyenda li.lista span{text-decoration:line-through;color:var(--gris)}
 #vista{grid-area:v;position:relative;overflow:hidden;margin:12px;touch-action:none;cursor:none}#vista>canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .4s}
 #vista.mover{cursor:grab}#vista.mover #punta{display:none}
 #punta{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;opacity:0}#vista:hover #punta{opacity:1}#vista:has(.zoom:hover) #punta{opacity:0}
@@ -33,9 +27,11 @@ h1,h2{font-family:"Sitka Banner","Sitka Text",Georgia,serif;font-weight:600;marg
 #caja{grid-area:c;position:relative;background:linear-gradient(#d8dcdc,#a9b1b2);border-top:4px solid #eef1f1;padding:26px 14px 0;overflow:clip}
 #nombreColor{position:absolute;top:3px;left:0;right:0;text-align:center;font-weight:700;font-size:15px}
 #colores{display:flex;height:100%;background:#7c8788;border-radius:8px 8px 0 0;padding:0 6px;box-shadow:inset 0 6px 10px #0005;justify-content:center}
-#colores button{--c:#000;flex:1;max-width:46px;min-width:0;height:110px;padding:0;border-radius:0;background:none;position:relative;transform:translateY(22px);transition:transform .12s}
+#colores button{--c:#000;flex:1;max-width:56px;min-width:0;height:110px;padding:0;border-radius:0;background:none;position:relative;transform:translateY(22px);transition:transform .12s}
 #colores button:hover{transform:translateY(12px)}#colores button[aria-pressed=true]{transform:translateY(-6px);z-index:1;filter:drop-shadow(0 0 5px #fff)}
 #colores button::before,#colores button::after{content:"";position:absolute;left:1px;right:1px}
+#colores b{position:absolute;z-index:1;left:50%;top:40px;transform:translateX(-50%);min-width:22px;padding:2px 4px;border-radius:10px;background:#fdfbf5;color:#1f2a30;font:700 13px/1.1 "Segoe UI",sans-serif;font-variant-numeric:lining-nums tabular-nums;box-shadow:0 1px 3px #0006;pointer-events:none}
+#colores button.lista{opacity:.5}#colores button.lista b{text-decoration:line-through}#colores button.busca b{background:var(--acento)}
 #colores button::before{top:0;height:30px;background:linear-gradient(var(--c) 42%,#e8c491 42%);clip-path:polygon(50% 0,100% 100%,0 100%)}
 #colores button::after{top:30px;bottom:0;background:linear-gradient(90deg,#0003,#fff4 35%,#0000 60%,#0003),var(--c)}
 .m-crayon button::before{background:var(--c)!important;clip-path:polygon(32% 0,68% 0,88% 100%,12% 100%)!important}.m-crayon button::after{background:linear-gradient(#0005 0 3px,#0000 3px 12px,#0005 12px 15px,#0000 15px),var(--c)!important}
@@ -53,12 +49,12 @@ dialog menu{display:flex;justify-content:flex-end;gap:8px;padding:0;margin:18px 
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 #galeria footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:32px}#aviso{color:#dbe7e3}
-.tactil{display:none}@media(pointer:coarse){.tactil{display:inline}.raton{display:none}#leyenda li button{padding-block:7px}#materiales button{padding-block:9px}.zoom button{padding:9px 15px}}
+.tactil{display:none}@media(pointer:coarse){.tactil{display:inline}.raton{display:none}#materiales button{padding-block:9px}.zoom button{padding:9px 15px}}
 #vista.sinraton #punta{opacity:0}#vista.sinraton.pintando #punta{opacity:1}
 @media(max-width:1100px){.barra{gap:6px}.barra button{padding-inline:9px}.prog{width:80px}#tema{overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:900px) and (orientation:portrait){
- #mesa{grid-template:auto auto minmax(0,1fr) auto 118px/minmax(0,1fr);grid-template-areas:"b" "l" "v" "u" "c"}
- .barra{flex-wrap:wrap;padding-block:6px}#leyenda{margin:10px 10px 0;max-height:150px;padding:10px}#leyenda p{margin-bottom:4px}#leyenda ol{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+ #mesa{grid-template:auto minmax(0,1fr) auto 128px/minmax(0,1fr);grid-template-areas:"b" "v" "u" "c"}
+ .barra{flex-wrap:wrap;padding-block:6px}
  #vista{margin:10px}#utiles{margin:0 10px 10px;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 16px}#materiales{display:flex;flex-wrap:wrap}#utiles .tip{display:none}}
 
 .nueva{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:220px;background:none!important;border:2px dashed #ffffff80;color:#fff;box-shadow:none}.nueva:hover{border-color:var(--acento)}.nueva span{font-size:64px;line-height:1}.nueva small{color:#dbe7e3}
