@@ -36,7 +36,6 @@ async function abrir(d,i,dif,mat){
     lienzo??=new Lienzo();clave=d.id+'-'+dif;const [p,cu]=await Promise.all([crearPagina(d,dif),Guardado.cuadros(clave)]);
     lienzo.abrir(p,cu);pag=p;PAL=d.paleta?Foto.nombrar(d.paleta,d.tinta):CAJA;llenarCaja();buscar=-1;sombra();color=-1;terminada=lienzo.progreso()>=.985;$('#tema').textContent=terminada?d.titulo:`${nombre(d,i)} · ${d.tema}`;
     $('#galeria').hidden=true;$('#mesa').hidden=false;$('#estado').textContent='';
-    $('#leyenda ol').innerHTML=p.usados.map(c=>`<li data-c="${c}"><button aria-pressed="false"><b>${p.num[c]}</b><i style="background:${PAL[c].hex}"></i><span>${PAL[c].nombre}</span></button></li>`).join('');
     ponColor(-1);ponMaterial(mat);verLineas(false);medir();ajustar();avance();
   }catch(e){console.error(e);alert('No se pudo abrir la lámina: '+e.message);galeria()}
   $('#cargando').hidden=true;
@@ -68,18 +67,20 @@ function lineas(){const e=esc*2;xL.setTransform(1,0,0,1,0,0);xL.clearRect(0,0,cL
 
 // ---------- materiales, colores y avance ----------
 $('#materiales').innerHTML=Object.entries(MATERIALES).map(([k,m])=>`<button data-m="${k}" title="${m.d}">${m.n}</button>`).join('');
-const llenarCaja=()=>$('#colores').innerHTML=PAL.map(c=>`<button data-c="${c.i}" style="--c:${c.hex}" aria-label="${c.nombre}" aria-pressed="false"></button>`).join('');
+// la caja trae un lápiz por cada color de la lámina, con su número a la vista
+const llenarCaja=()=>$('#colores').innerHTML=pag.usados.map(c=>`<button data-c="${c}" style="--c:${PAL[c].hex}" aria-label="${pag.num[c]}, ${PAL[c].nombre}" aria-pressed="false"><b>${pag.num[c]}</b></button>`).join('');
 function ponMaterial(m){material=m;for(const b of $('#materiales').children)b.setAttribute('aria-pressed',b.dataset.m===m);if(m!=='goma')$('#caja').className='m-'+m;
   const M=MATERIALES[m];$('#grosor').value=(tam[m]-M.min)/(M.max-M.min)*100;puntero()}
-function ponColor(c){color=c;for(const b of $('#colores').children)b.setAttribute('aria-pressed',+b.dataset.c===c);if(c>=0&&material==='goma')ponMaterial($('#caja').className.slice(2)||'lapiz');rotulo();puntero()}
-const rotulo=c=>$('#nombreColor').textContent=c!=null?PAL[c].nombre:color<0?'Elige un color de la caja':'En la mano: '+PAL[color].nombre;
+function ponColor(c){if(c!==color&&buscar>=0)senalar(buscar);color=c;for(const b of $('#colores').children)b.setAttribute('aria-pressed',+b.dataset.c===c);if(c>=0&&material==='goma')ponMaterial($('#caja').className.slice(2)||'lapiz');rotulo();puntero()}
+const rotulo=c=>$('#nombreColor').textContent=c!=null?`${pag.num[c]} · ${PAL[c].nombre}`:color<0?'Elige un lápiz de la caja':buscar===color?`Te señalo dónde falta el ${pag.num[color]}`:`En la mano: ${pag.num[color]} · ${PAL[color].nombre} (tócalo otra vez para ver dónde falta)`;
 $('#materiales').onclick=e=>{const b=e.target.closest('button');if(b)ponMaterial(b.dataset.m)};
-$('#colores').onclick=e=>{const b=e.target.closest('button');if(b)ponColor(+b.dataset.c)};
+$('#colores').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=+b.dataset.c;if(c===color&&material!=='goma')senalar(c);else ponColor(c)};
 $('#colores').onpointerover=e=>{const b=e.target.closest('button');if(b)rotulo(+b.dataset.c)};$('#colores').onpointerleave=()=>rotulo();
 $('#grosor').oninput=e=>{const M=MATERIALES[material];tam[material]=M.min+(M.max-M.min)*e.target.value/100;puntero()};
-$('#leyenda ol').onclick=e=>{const li=e.target.closest('li');if(!li)return;const c=+li.dataset.c;buscar=buscar===c?-1:c;for(const l of $('#leyenda ol').children)l.firstChild.setAttribute('aria-pressed',+l.dataset.c===buscar);mascara();pinta(true)};
+// tocar otra vez el lápiz que tienes en la mano señala algunas zonas que le faltan
+function senalar(c){buscar=buscar===c?-1:c;for(const b of $('#colores').children)b.classList.toggle('busca',+b.dataset.c===buscar);mascara();pinta(true);rotulo()}
 function avance(){const p=lienzo.progreso(),t=terminada?100:Math.min(99,Math.floor(p*100+.0001));$('#avance').style.width=t+'%';$('#pct').textContent=t+'%';
-  const falta=new Set();pag.zonas.forEach((o,i)=>{if(!lienzo.hecha(i))falta.add(o.color)});for(const l of $('#leyenda ol').children)l.classList.toggle('lista',!falta.has(+l.dataset.c));
+  const falta=new Set();pag.zonas.forEach((o,i)=>{if(!lienzo.hecha(i))falta.add(o.color)});for(const b of $('#colores').children)b.classList.toggle('lista',!falta.has(+b.dataset.c));
   $('#deshacer').disabled=!lienzo.atras.length;$('#rehacer').disabled=!lienzo.delante.length;return p}
 function tras(){const p=avance();mascara();sombra();pinta(true);programar();
   if(p>=.985&&!terminada){terminada=true;avance();verLineas(true);$('#tema').textContent=pag.dibujo.titulo;const f=$('#final');f.querySelector('h2').textContent=pag.dibujo.titulo;f.querySelector('img').src=mini(900);f.returnValue='';f.onclose=()=>{if(f.returnValue==='galeria')salir()};setTimeout(()=>f.showModal(),900)}}
@@ -116,7 +117,7 @@ function usarLapiz(si){if(si===hayLapiz)return;hayLapiz=si;try{localStorage.setI
 bDedo.onclick=()=>{acaba();dedos.clear();usarLapiz(!hayLapiz)};verDedo();
 const presion=e=>e.pointerType==='pen'?Math.min(1,.25+e.pressure*1.1):1;
 function comenzar(e,x,y){
-  if(material!=='goma'&&color<0){$('#nombreColor').textContent='Primero elige un color de la caja';return}
+  if(material!=='goma'&&color<0){$('#nombreColor').textContent='Primero elige un lápiz de la caja';return}
   if(sinLineas)verLineas(false);
   const px=(x-ox)/esc,py=(y-oy)/esc;if(px<-40||py<-40||px>PW+40||py>PH+40)return;
   const lx=Math.min(LW-1,Math.max(0,px>>1)),ly=Math.min(LH-1,Math.max(0,py>>1));quien=e.pointerId;inicio=performance.now();
