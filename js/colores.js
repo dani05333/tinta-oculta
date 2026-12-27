@@ -13,4 +13,5 @@ const CAJA = [
 ['chocolate','Chocolate','#33201a'],['piel','Beige rosado','#e6b194'],['blanco','Blanco','#ffffff'],['perla','Gris perla','#d5d8dc'],
 ['gris','Gris','#9298a3'],['pizarra','Pizarra','#58616f'],['carbon','Carbón','#33383f'],['negro','Negro','#14151a']
 ].map(([k,nombre,hex],i)=>({k,nombre,hex,i,rgb:[1,3,5].map(n=>parseInt(hex.slice(n,n+2),16))}));
+let PAL = CAJA; // colores de la lámina abierta: la caja normal o los de una foto
 const C = Object.fromEntries(CAJA.map(c=>[c.k,c.hex]));

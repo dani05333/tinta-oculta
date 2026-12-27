@@ -5,7 +5,7 @@ function azar(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);
 
 async function crearPagina(dibujo,dif){
   const N=LW*LH, S=DIFICULTAD[dif].paso;
-  const propio=dibujo.mapa; let px=null; // las fotos ya vienen convertidas en mapa de colores
+  const propio=dibujo.mapa, fiel=!!dibujo.fiel; let px=null; // las fotos ya vienen convertidas en mapa de colores
   if(!propio){const img=new Image(); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgDe(dibujo)); await img.decode();
   const cv=document.createElement('canvas'); cv.width=LW; cv.height=LH;
   const cx=cv.getContext('2d',{willReadFrequently:true}); cx.drawImage(img,0,0);
@@ -46,16 +46,17 @@ async function crearPagina(dibujo,dif){
     vec[r].clear();};
   const area0=area.slice(), forma=new Float64Array(area.length).fill(-1); // tamaño de la forma completa
   for(let r=0;r<area.length;r++) if(forma[r]<0){const g=[r];forma[r]=0;let t=0;for(let i=0;i<g.length;i++){t+=area0[g[i]];for(const n of vec[g[i]].keys())if(forma[n]<0&&color[n]===color[r]){forma[n]=0;g.push(n)}}for(const i of g)forma[i]=t}
-  for(const r of area.map((_,i)=>i).sort((a,b)=>area0[a]-area0[b])){
+  if(!fiel) for(const r of area.map((_,i)=>i).sort((a,b)=>area0[a]-area0[b])){
     let masa=0,d=-1,m=area0[r]; // ¿la forma continúa en celdas vecinas?
     for(const n of vec[r].keys()){ if(color[n]===color[r]&&celda[n]!==celda[r]) masa+=area0[n]; if(celda[n]===celda[r]&&area[n]>=m){m=area[n];d=n} }
     if(d>=0&&masa>S*S*.8&&forma[r]>S*S*1.75) funde(r,d);
   }
+  const fino=r=>{let b=0;for(const v of vec[r].values())b+=v;return area[r]<b*2}; // tiras demasiado delgadas para pintarlas
   for(let v=0;v<3;v++) for(const r of area.map((_,i)=>i).filter(i=>padre[i]===i).sort((a,b)=>area[a]-area[b])){
     if(padre[r]!==r||area[r]>S*S*.45) continue;
     let mejor=-1,m=0,otro=-1,mo=0;
     for(const [n,b] of vec[r]){ if(color[n]===color[r]){if(b>m){m=b;mejor=n}} else if(b>mo){mo=b;otro=n} }
-    const d=mejor>=0?mejor:area[r]<(propio?S*S*.14:150)?otro:-1; if(d<0) continue;
+    const d=mejor>=0?mejor:(area[r]<(fiel?S*S*.05:propio?S*S*.14:150)||fiel&&fino(r))?otro:-1; if(d<0) continue;
     funde(r,d);
   }
   const nuevo=new Int32Array(area.length).fill(-1), zonas=[], z=new Uint16Array(N);

@@ -40,7 +40,7 @@ class Lienzo{
   progreso(){let a=0,h=0;const zs=this.pag.zonas;for(let i=0;i<zs.length;i++){const m=zs[i].area*4*HECHO;a+=Math.min(this.cuenta[i],m);h+=m}return a/h}
 
   empezar(x,y,op,pres=1){ // op: material, color(indice), radio, zona(-1 = libre)
-    this.trazo={...op,rgb:op.material==='goma'?[0,0,0]:CAJA[op.color].rgb,mapa:new Map(),punta:new Punta(),x,y,px:x,py:y,resto:0,dx:1,dy:0};
+    this.trazo={...op,rgb:op.material==='goma'?[0,0,0]:PAL[op.color].rgb,mapa:new Map(),punta:new Punta(),x,y,px:x,py:y,resto:0,dx:1,dy:0};
     this.limpiaCaja();this.toque(x,y,pres);this.volcar();
   }
   limpiaCaja(){this.x0=PW;this.y0=PH;this.x1=0;this.y1=0}
