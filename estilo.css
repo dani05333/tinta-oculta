@@ -25,7 +25,7 @@ h1,h2{font-family:"Sitka Banner","Sitka Text",Georgia,serif;font-weight:600;marg
 #vista{grid-area:v;position:relative;overflow:hidden;margin:12px;touch-action:none;cursor:none}#vista>canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .4s}
 #vista.mover{cursor:grab}#vista.mover #punta{display:none}
 #punta{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;opacity:0}#vista:hover #punta{opacity:1}#vista:has(.zoom:hover) #punta{opacity:0}
-.zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px;cursor:default}.zoom button{background:#213838e6}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px;cursor:default}.zoom button{background:#213838e6}#dedo[aria-pressed=true]{background:#2f6b52e6}#dedo[hidden]{display:none}
 #utiles{grid-area:u;margin:12px 12px 12px 0;color:#fff;display:flex;flex-direction:column;gap:8px;overflow:auto}
 #materiales,#mats{display:grid;gap:4px}#materiales button{text-align:left}#materiales button[aria-pressed=true]{background:var(--acento);color:var(--tinta);font-weight:700}
 #utiles input[type=range]{width:100%;accent-color:var(--acento)}.chk{display:flex;gap:7px;align-items:flex-start;line-height:1.2}.chk input{accent-color:var(--acento);width:17px;height:17px;margin:0;flex:none}

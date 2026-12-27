@@ -106,8 +106,16 @@ function verPunta(){pidePunta=false;if(!pag)return;if(cursorDe!==material){curso
   if(g===null||Math.abs(g-cursor.giro)>.01)puntero()}
 function acaba(){if(lienzo?.trazo){lienzo.volcar();lienzo.terminar();tras()}}
 const captura=e=>{try{vista.setPointerCapture(e.pointerId)}catch{}};
-// Con Apple Pencil: el lápiz pinta y los dedos mueven. Sin lápiz: un dedo pinta y dos mueven.
+// Con Apple Pencil: el lápiz pinta y los dedos mueven. Sin lápiz (o con «Un dedo: pinta»): un dedo pinta y dos mueven.
 const dedos=new Map();let hayLapiz=false,quien=null,inicio=0;try{hayLapiz=localStorage.getItem('lapiz')==='1'}catch{}
+// Botón «Un dedo»: si el lápiz se descarga, el dedo puede pintar; dos dedos siempre mueven y hacen zoom.
+const bDedo=$('#dedo');
+function verDedo(){bDedo.hidden=!(hayLapiz||matchMedia('(pointer:coarse)').matches);bDedo.textContent=hayLapiz?'Un dedo: mueve':'Un dedo: pinta';bDedo.setAttribute('aria-pressed',!hayLapiz);
+  $('.tactil').innerHTML=hayLapiz?'Lápiz: pintar<br>Dedo: mover · Dos dedos: zoom':'Un dedo: pintar<br>Dos dedos: mover y zoom'}
+function usarLapiz(si){if(si===hayLapiz)return;hayLapiz=si;try{localStorage.setItem('lapiz',si?'1':'0')}catch{}verDedo()}
+bDedo.onclick=()=>{acaba();dedos.clear();usarLapiz(!hayLapiz)};verDedo();
+// la palma o el costado de la mano dejan una huella grande: no cuenta como dedo
+const esPalma=e=>e.width>60&&e.height>60;
 const presion=e=>e.pointerType==='pen'?Math.min(1,.25+e.pressure*1.1):1;
 function comenzar(e,x,y){
   if(material!=='goma'&&color<0){$('#nombreColor').textContent='Primero elige un color de la caja';return}
@@ -119,12 +127,13 @@ function anular(){if(!lienzo.trazo)return;lienzo.volcar();lienzo.terminar();if(l
 vista.addEventListener('pointerdown',e=>{if(e.target.closest('.zoom')||!pag)return;const [x,y]=pos(e);ux=x;uy=y;vista.classList.toggle('sinraton',e.pointerType!=='mouse');
   if(e.pointerType==='touch'){
     if(lienzo.trazo&&quien!==null&&!dedos.has(quien))return; // la palma mientras pinta el lápiz
+    if(esPalma(e))return;
     captura(e);dedos.set(e.pointerId,[x,y]);
     if(dedos.size>1){if(performance.now()-inicio<350)anular();else acaba()}
     else if(!hayLapiz){puntero();comenzar(e,x,y)}
     return}
   if(lienzo.trazo||arr)return;captura(e);
-  if(e.pointerType==='pen'){dedos.clear();if(!hayLapiz){hayLapiz=true;try{localStorage.setItem('lapiz','1')}catch{}}}
+  if(e.pointerType==='pen'){dedos.clear();usarLapiz(true)}
   if(e.button===1||e.button===2||espacio){arr=[x,y];quien=e.pointerId;vista.classList.add('mover');e.preventDefault();return}
   if(e.button===0){puntero();comenzar(e,x,y)}});
 vista.addEventListener('pointermove',e=>{if(!pag)return;const [x,y]=pos(e);
