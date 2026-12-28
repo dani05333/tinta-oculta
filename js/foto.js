@@ -10,18 +10,26 @@ const Foto=(()=>{
   const CL=CAJA.map(c=>lab(...c.rgb)),dist=(L,a,b,c)=>{const q=CL[c];return (L-q[0])**2+1.3*((a-q[1])**2+(b-q[2])**2)};
   // Busca los trazos: líneas más oscuras que lo que tienen a los dos lados
   function trazos(d,n){
-    const l=new Float32Array(n),R=4;for(let i=0;i<n;i++)l[i]=lab(d[i*4],d[i*4+1],d[i*4+2])[0];
+    const l=new Float32Array(n),R=3;for(let i=0;i<n;i++)l[i]=lab(d[i*4],d[i*4+1],d[i*4+2])[0];
     const pasa=(a,dx,dy,mayor)=>{const o=new Float32Array(n);for(let y=0;y<FH;y++)for(let x=0;x<FW;x++){let v=a[y*FW+x];for(let k=-R;k<=R;k++){const X=x+k*dx,Y=y+k*dy;if(X<0||Y<0||X>=FW||Y>=FH)continue;const w=a[Y*FW+X];if(mayor?w>v:w<v)v=w}o[y*FW+x]=v}return o};
+    // trazo = línea (hasta unos 7 puntos de ancho) claramente más oscura que lo que tiene a los lados
     const c=pasa(pasa(pasa(pasa(l,1,0,1),0,1,1),1,0,0),0,1,0),m=new Uint8Array(n),pila=[];
     for(let i=0;i<n;i++)if(c[i]-l[i]>17&&l[i]<58){m[i]=1;pila.push(i)}
-    while(pila.length){const p=pila.pop(),x=p%FW,y=p/FW|0;for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const X=x+k,Y=y+j,q=Y*FW+X;if(X>=0&&Y>=0&&X<FW&&Y<FH&&!m[q]&&c[q]-l[q]>7&&l[q]<62){m[q]=1;pila.push(q)}}}
-    // fuera motas sueltas
-    const v=new Uint8Array(n);for(let i=0;i<n;i++)if(m[i]&&!v[i]){const g=[i];v[i]=1;for(let a=0;a<g.length;a++){const x=g[a]%FW,y=g[a]/FW|0;for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const X=x+k,Y=y+j,q=Y*FW+X;if(X>=0&&Y>=0&&X<FW&&Y<FH&&m[q]&&!v[q]){v[q]=1;g.push(q)}}}if(g.length<22)for(const q of g)m[q]=0}
-    // color medio de la tinta y grosor suficiente para pintarla
-    const nucleo=[];for(let i=0;i<n;i++)if(m[i])nucleo.push(i);if(nucleo.length<300)return null;
-    nucleo.sort((a,b)=>l[a]-l[b]);const t=[0,0,0],q=nucleo.length>>1;for(let i=0;i<q;i++)for(let j=0;j<3;j++)t[j]+=d[nucleo[i]*4+j];
-    const o=m.slice();for(const p of nucleo){const x=p%FW;if(x)o[p-1]=1;if(x<FW-1)o[p+1]=1;if(p>=FW)o[p-FW]=1;if(p<n-FW)o[p+FW]=1}
-    return {m:o,hex:'#'+t.map(v=>Math.round(v/q).toString(16).padStart(2,'0')).join('')}}
+    while(pila.length){const p=pila.pop(),x=p%FW,y=p/FW|0;for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const X=x+k,Y=y+j,q=Y*FW+X;if(X>=0&&Y>=0&&X<FW&&Y<FH&&!m[q]&&c[q]-l[q]>8&&l[q]<62){m[q]=1;pila.push(q)}}}
+    // se adelgaza a un hilo de 1 punto (Zhang-Suen) para dibujar todas las líneas con el mismo grosor fino
+    const nb=p=>{const x=p%FW;return [p-FW,p-FW+1,p+1,p+FW+1,p+FW,p+FW-1,p-1,p-FW-1].map((q,i)=>{const X=x+[0,1,1,1,0,-1,-1,-1][i];return q>=0&&q<n&&X>=0&&X<FW?m[q]:0})};
+    for(let cambio=1,v=0;cambio&&v<20;v++){cambio=0;for(const paso of [0,1]){const fuera=[];
+      for(let p=0;p<n;p++){if(!m[p])continue;const P=nb(p),B=P.reduce((a,b)=>a+b,0);if(B<2||B>6)continue;let A=0;for(let i=0;i<8;i++)if(!P[i]&&P[(i+1)%8])A++;if(A!==1)continue;
+        if(paso?P[0]*P[2]*P[6]||P[0]*P[4]*P[6]:P[0]*P[2]*P[4]||P[2]*P[4]*P[6])continue;fuera.push(p)}
+      for(const p of fuera)m[p]=0;if(fuera.length)cambio=1}}
+    // fuera hilos sueltos y cortos (arrugas, texturas)
+    const v=new Uint8Array(n);for(let i=0;i<n;i++)if(m[i]&&!v[i]){const g=[i];v[i]=1;for(let a=0;a<g.length;a++){const x=g[a]%FW,y=g[a]/FW|0;for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const X=x+k,Y=y+j,q=Y*FW+X;if(X>=0&&Y>=0&&X<FW&&Y<FH&&m[q]&&!v[q]){v[q]=1;g.push(q)}}}if(g.length<14)for(const q of g)m[q]=0}
+    const hilo=[];for(let i=0;i<n;i++)if(m[i])hilo.push(i);if(hilo.length<150)return null;
+    // color de la tinta: el promedio de los hilos, sin llegar al negro puro
+    const t=[0,0,0];for(const p of hilo)for(let j=0;j<3;j++)t[j]+=d[p*4+j];
+    // grosor final: 2 puntos, fino pero que se pueda pintar
+    const o=m.slice();for(const p of hilo){const x=p%FW;if(x<FW-1)o[p+1]=1;if(p<n-FW)o[p+FW]=1}
+    return {m:o,hex:'#'+t.map(v=>Math.round(Math.max(28,v/hilo.length*.9)).toString(16).padStart(2,'0')).join('')}}
   // ¿parece un dibujo (superficies lisas) y no una fotografía?
   function esDibujo(cv){const d=cv.getContext('2d').getImageData(0,0,FW,FH).data;let k=0,t=0;for(let y=4;y<FH-4;y+=3)for(let x=4;x<FW-4;x+=3){const i=(y*FW+x)*4,D=j=>Math.abs(d[i]-d[j])+Math.abs(d[i+1]-d[j+1])+Math.abs(d[i+2]-d[j+2]);t++;if(D(i+12)<10&&D(i+12*FW)<10)k++}
     return k/t>.6&&!!trazos(d,FW*FH)}
@@ -35,7 +43,7 @@ const Foto=(()=>{
     while(cs.length<Math.min(cuantos,ps.length)){let m=0,v=-1;ps.forEach((p,i)=>{const q=p.w*lejos[i];if(q>v){v=q;m=i}});if(lejos[m]<16)break;cs.push(ps[m].l);ps.forEach((p,i)=>lejos[i]=Math.min(lejos[i],D(p.l,ps[m].l)))}
     let g;for(let v=0;v<12;v++){g=cs.map(()=>[0,0,0,0,0,0,0]);for(const p of ps){let k=0,m=1e9;for(let i=0;i<cs.length;i++){const q=D(p.l,cs[i]);if(q<m){m=q;k=i}}const t=g[k];for(let j=0;j<3;j++){t[j]+=p.l[j]*p.w;t[j+3]+=p.rgb[j]*p.w}t[6]+=p.w}
       cs=cs.map((c,i)=>g[i][6]?[0,1,2].map(j=>g[i][j]/g[i][6]):c)}
-    const sale=[];g.map((t,i)=>({t,l:cs[i]})).filter(o=>o.t[6]).sort((x,y)=>y.t[6]-x.t[6]).forEach(o=>{if(sale.every(q=>D(q.l,o.l)>(sin?100:40)))sale.push(o)}); // sin tonos casi iguales
+    const sale=[];g.map((t,i)=>({t,l:cs[i]})).filter(o=>o.t[6]).sort((x,y)=>y.t[6]-x.t[6]).forEach(o=>{if(sale.every(q=>D(q.l,o.l)>40))sale.push(o)}); // sin tonos casi iguales
     return sale.sort((x,y)=>y.l[0]-x.l[0]).map(o=>'#'+[3,4,5].map(j=>Math.round(o.t[j]/o.t[6]).toString(16).padStart(2,'0')).join(''))}
   // nombres: el color de la caja más parecido, distinguiendo los repetidos
   function nombrar(hexs,tinta=-1){const usados={};return hexs.map((hex,i)=>{const rgb=[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16)),l=lab(...rgb);let c=0,m=1e9;for(let k=0;k<48;k++){const v=dist(...l,k);if(v<m){m=v;c=k}}
@@ -55,14 +63,18 @@ const Foto=(()=>{
   // Junta las manchas chicas con la vecina de color más parecido, para que queden zonas que se puedan pintar
   function limpiar(M,K,P,minimo){const n=FW*FH,id=new Int32Array(n),pila=new Int32Array(n),orden=new Int32Array(n),cuenta=new Map();
     for(let vuelta=0;vuelta<4;vuelta++){id.fill(-1);let cambios=0;
-      for(let s=0;s<n;s++)if(id[s]<0){const c=M[s];let t=0,m=0;pila[t++]=s;id[s]=s;
-        while(t){const p=pila[--t];orden[m++]=p;const x=p%FW;
-          if(x>0&&id[p-1]<0&&M[p-1]===c){id[p-1]=s;pila[t++]=p-1}if(x<FW-1&&id[p+1]<0&&M[p+1]===c){id[p+1]=s;pila[t++]=p+1}
-          if(p>=FW&&id[p-FW]<0&&M[p-FW]===c){id[p-FW]=s;pila[t++]=p-FW}if(p<n-FW&&id[p+FW]<0&&M[p+FW]===c){id[p+FW]=s;pila[t++]=p+FW}}
-        if(m>=minimo||c===K)continue;cuenta.clear();
+      for(let s=0;s<n;s++)if(id[s]<0){const c=M[s];let t=0,m=0,dentro=0;pila[t++]=s;id[s]=s;
+        while(t){const p=pila[--t];orden[m++]=p;const x=p%FW;let iguales=0;
+          if(x>0&&M[p-1]===c){iguales++;if(id[p-1]<0){id[p-1]=s;pila[t++]=p-1}}if(x<FW-1&&M[p+1]===c){iguales++;if(id[p+1]<0){id[p+1]=s;pila[t++]=p+1}}
+          if(p>=FW&&M[p-FW]===c){iguales++;if(id[p-FW]<0){id[p-FW]=s;pila[t++]=p-FW}}if(p<n-FW&&M[p+FW]===c){iguales++;if(id[p+FW]<0){id[p+FW]=s;pila[t++]=p+FW}}
+          if(iguales===4)dentro++}
+        // una franja de 1 o 2 puntos de ancho casi sin interior es el borde borroso entre dos colores (el halo), no una forma
+        const franja=m<4000&&dentro<m*.2;
+        if((m>=minimo&&!franja)||c===K)continue;cuenta.clear();
         for(let j=0;j<m;j++){const p=orden[j],x=p%FW;for(const q of [x>0?p-1:-1,x<FW-1?p+1:-1,p-FW,p+FW])if(q>=0&&q<n&&M[q]!==c&&M[q]!==K)cuenta.set(M[q],(cuenta.get(M[q])||0)+1)}
-        let mejor=-1,v=-1,cerca=1e9;for(const [k,b] of cuenta){const a=P[c],z=P[k],dd=Math.sqrt((a[0]-z[0])**2+(a[1]-z[1])**2+(a[2]-z[2])**2),sc=b/(1+dd/12);if(dd<cerca)cerca=dd;if(sc>v){v=sc;mejor=k}}
-        if(cerca>24&&m>=10)continue; // un detalle que contrasta (brillo del ojo, diente) se queda aunque sea chico
+        let mejor=-1,v=-1,cerca=1e9,masOscura=true;for(const [k,b] of cuenta){const a=P[c],z=P[k],dd=Math.sqrt((a[0]-z[0])**2+(a[1]-z[1])**2+(a[2]-z[2])**2),sc=b/(1+dd/12);if(dd<cerca)cerca=dd;if(a[0]>z[0]-20)masOscura=false;if(sc>v){v=sc;mejor=k}}
+        if(m>=minimo&&masOscura)continue; // una línea oscura (marco de lentes, ceja) sí es forma
+        if(m<minimo&&cerca>24&&m>=12&&dentro>=2)continue; // un detalle que contrasta (brillo del ojo, botón) se queda aunque sea chico
         if(mejor>=0){for(let j=0;j<m;j++)M[orden[j]]=mejor;cambios++}}
       if(!cambios)break}
     return M}
@@ -70,7 +82,7 @@ const Foto=(()=>{
   const avivar=hex=>{const c=[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16)),l=.299*c[0]+.587*c[1]+.114*c[2];return '#'+c.map(v=>Math.round(Math.min(255,Math.max(0,l+(v-l)*1.08))).toString(16).padStart(2,'0')).join('')};
   // lienzo de 768x512 ya encuadrado -> {mapa, paleta}
   function simplificar(cv,cuantos,bordes){
-    const n=FW*FH,d0=cv.getContext('2d').getImageData(0,0,FW,FH).data,T=bordes?trazos(d0,n):null,d=alisar(d0),paleta=extraer(d,n,cuantos-(T?1:0),T&&T.m).map(avivar),P=nombrar(paleta).map(c=>lab(...c.rgb)),K=P.length,cache=new Int16Array(32768).fill(-1);
+    const n=FW*FH,d0=cv.getContext('2d').getImageData(0,0,FW,FH).data,d=alisar(d0),T=bordes?trazos(d0,n):null,paleta=extraer(d,n,cuantos-(T?1:0),T&&T.m).map(avivar),P=nombrar(paleta).map(c=>lab(...c.rgb)),K=P.length,cache=new Int16Array(32768).fill(-1);
     let M=new Uint8Array(n);for(let i=0;i<n;i++){if(T&&T.m[i]){M[i]=K;continue}const r=d[i*4],g=d[i*4+1],b=d[i*4+2],k=(r>>3)<<10|(g>>3)<<5|b>>3;let c=cache[k];
       if(c<0){const l=lab(r,g,b);let m=1e9;for(let j=0;j<K;j++){const q=P[j],v=(l[0]-q[0])**2+(l[1]-q[1])**2+(l[2]-q[2])**2;if(v<m){m=v;c=j}}cache[k]=c}M[i]=c}
     // cada punto adopta el color más común a su alrededor; el centro pesa más para no perder trazos
