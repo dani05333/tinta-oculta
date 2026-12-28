@@ -14,7 +14,7 @@
     <span class="prog"><i id="avance"></i></span><output id="pct">0%</output><span id="estado" role="status"></span>
     <span class="hueco"></span>
     <button id="deshacer" title="Ctrl+Z" aria-label="Deshacer"><span class="ico" aria-hidden="true">↶</span><span class="txt">Deshacer</span></button><button id="rehacer" title="Ctrl+Y" aria-label="Rehacer"><span class="ico" aria-hidden="true">↷</span><span class="txt">Rehacer</span></button>
-    <button id="ver" aria-pressed="false" title="Tecla V" aria-label="Ver sin líneas"><span class="ico" aria-hidden="true">◐</span><span class="txt">Ver sin líneas</span></button><button id="exportar" aria-label="Guardar imagen"><span class="ico" aria-hidden="true">↓</span><span class="txt">Guardar imagen</span></button>
+    <button id="ver" aria-pressed="false" title="Tecla V" aria-label="Ver sin líneas"><span class="ico" aria-hidden="true">◐</span><span class="txt">Ver sin líneas</span></button><button id="sonido" aria-pressed="true" title="Tecla S" aria-label="Sonido al pintar"><span class="ico" aria-hidden="true">♪</span><span class="txt">Sonido</span></button><button id="exportar" aria-label="Guardar imagen"><span class="ico" aria-hidden="true">↓</span><span class="txt">Guardar imagen</span></button>
   </div>
   <div id="vista"><canvas id="cPintura"></canvas><canvas id="cLineas"></canvas><svg id="punta" width="1" height="1" aria-hidden="true"></svg>
     <div class="zoom"><button id="dedo" aria-pressed="false" hidden title="Qué hace un dedo sobre la lámina">Un dedo: pinta</button><button id="menos" aria-label="Alejar">−</button><button id="ajustar" title="Tecla 0">Ajustar</button><button id="mas" aria-label="Acercar">+</button></div></div>
@@ -41,5 +41,5 @@
   <menu><button value="no">Cancelar</button><button class="pri" value="crear">Crear lámina</button></menu></form></dialog>
 <dialog id="final"><form method="dialog"><p>Era…</p><h2></h2><img alt="Tu lámina terminada"><menu><button value="seguir">Seguir retocando</button><button class="pri" value="galeria">Elegir otra lámina</button></menu></form></dialog>
 <div id="cargando" hidden>Preparando el papel…</div>
-<script src="js/colores.js"></script><script src="js/dibujos.js"></script><script src="js/pagina.js"></script><script src="js/guardado.js"></script><script src="js/punta.js"></script><script src="js/pintura.js"></script><script src="js/foto.js"></script><script src="js/traslado.js"></script><script src="js/juego.js"></script>
+<script src="js/colores.js"></script><script src="js/dibujos.js"></script><script src="js/pagina.js"></script><script src="js/guardado.js"></script><script src="js/punta.js"></script><script src="js/pintura.js"></script><script src="js/foto.js"></script><script src="js/traslado.js"></script><script src="js/sonido.js"></script><script src="js/juego.js"></script>
 </body></html>

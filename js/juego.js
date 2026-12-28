@@ -105,7 +105,7 @@ function verPunta(){pidePunta=false;if(!pag)return;if(cursorDe!==material){curso
   const r=tam[material]/2,x=(ux-ox)/esc,y=(uy-oy)/esc,z=lienzo.trazo?lienzo.trazo.zona:-1,g=cursor.giro;cursor.calcular(pag,x,y,r,material,z,$('#adaptar').checked);
   const p=$('#punta');p.style.transform=`translate(${ux}px,${uy}px)`;p.innerHTML=dibujaHerramienta(material,material==='goma'?'#f9cfd8':color>=0?PAL[color].hex:'#d5d8dc',cursor.contorno().map(([a,b])=>[a*esc,b*esc]),r*esc);
   if(g===null||Math.abs(g-cursor.giro)>.01)puntero()}
-function acaba(){if(lienzo?.trazo){lienzo.volcar();lienzo.terminar();tras()}}
+function acaba(){Sonido.parar();if(lienzo?.trazo){lienzo.volcar();lienzo.terminar();tras()}}
 const captura=e=>{try{vista.setPointerCapture(e.pointerId)}catch{}};
 // Con Apple Pencil: el lápiz pinta y los dedos mueven. Sin lápiz (o con «Un dedo: pinta»): un dedo pinta y dos mueven.
 const dedos=new Map();let hayLapiz=false,quien=null,inicio=0;try{hayLapiz=localStorage.getItem('lapiz')==='1'}catch{}
@@ -121,8 +121,8 @@ function comenzar(e,x,y){
   if(sinLineas)verLineas(false);
   const px=(x-ox)/esc,py=(y-oy)/esc;if(px<-40||py<-40||px>PW+40||py>PH+40)return;
   const lx=Math.min(LW-1,Math.max(0,px>>1)),ly=Math.min(LH-1,Math.max(0,py>>1));quien=e.pointerId;inicio=performance.now();
-  lienzo.empezar(px,py,{material,color,radio:tam[material]/2,adaptar:$('#adaptar').checked,zona:$('#ayuda').checked?pag.z[ly*LW+lx]:-1},presion(e));vista.classList.add('pintando');pinta()}
-function anular(){if(!lienzo.trazo)return;lienzo.volcar();lienzo.terminar();if(lienzo.deshacer())lienzo.delante.pop();quien=null;vista.classList.remove('pintando');avance();pinta(true);programar()}
+  lienzo.empezar(px,py,{material,color,radio:tam[material]/2,adaptar:$('#adaptar').checked,zona:$('#ayuda').checked?pag.z[ly*LW+lx]:-1},presion(e));Sonido.empezar(material);Sonido.mover(x,y,e.timeStamp,presion(e));vista.classList.add('pintando');pinta()}
+function anular(){Sonido.parar();if(!lienzo.trazo)return;lienzo.volcar();lienzo.terminar();if(lienzo.deshacer())lienzo.delante.pop();quien=null;vista.classList.remove('pintando');avance();pinta(true);programar()}
 vista.addEventListener('pointerdown',e=>{if(e.target.closest('.zoom')||!pag)return;const [x,y]=pos(e);ux=x;uy=y;vista.classList.toggle('sinraton',e.pointerType!=='mouse');
   if(e.pointerType==='touch'){
     if(lienzo.trazo&&quien!==null&&!dedos.has(quien))return; // la palma mientras pinta el lápiz
@@ -143,7 +143,7 @@ vista.addEventListener('pointermove',e=>{if(!pag)return;const [x,y]=pos(e);
   if((lienzo.trazo||arr)&&quien!==e.pointerId)return;
   ux=x;uy=y;puntero();
   if(arr){ox+=ux-arr[0];oy+=uy-arr[1];arr=[ux,uy];pinta(true);return}
-  if(!lienzo.trazo)return;const ev=e.getCoalescedEvents?.();for(const v of ev?.length?ev:[e]){const [a,b]=pos(v);lienzo.mover((a-ox)/esc,(b-oy)/esc,presion(v))}pinta()});
+  if(!lienzo.trazo)return;Sonido.mover(x,y,e.timeStamp,presion(e));const ev=e.getCoalescedEvents?.();for(const v of ev?.length?ev:[e]){const [a,b]=pos(v);lienzo.mover((a-ox)/esc,(b-oy)/esc,presion(v))}pinta()});
 const suelta=e=>{dedos.delete(e.pointerId);if(quien!==e.pointerId)return;quien=null;vista.classList.remove('pintando');if(arr){arr=null;vista.classList.toggle('mover',espacio)}acaba()};
 vista.addEventListener('pointerup',suelta);vista.addEventListener('pointercancel',suelta);vista.addEventListener('contextmenu',e=>e.preventDefault());
 for(const t of ['touchstart','touchmove'])vista.addEventListener(t,e=>{if(!e.target.closest('.zoom'))e.preventDefault()},{passive:false}); // Safari: sin lupa ni desplazamiento
@@ -157,7 +157,7 @@ $('#exportar').onclick=()=>lienzo.cv.toBlob(b=>entregar(b,`tinta-oculta-${clave}
 addEventListener('keydown',e=>{if(!pag||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase();
   if(e.ctrlKey&&k==='z'){e.preventDefault();e.shiftKey?reh():des()}else if(e.ctrlKey&&k==='y'){e.preventDefault();reh()}
   else if(e.code==='Space'){e.preventDefault();espacio=true;vista.classList.add('mover')}
-  else if(!e.ctrlKey&&k==='v')verLineas(!sinLineas);else if(!e.ctrlKey&&k==='e')ponMaterial('goma');else if(!e.ctrlKey&&k==='0'){ajustar();puntero()}});
+  else if(!e.ctrlKey&&k==='v')verLineas(!sinLineas);else if(!e.ctrlKey&&k==='e')ponMaterial('goma');else if(!e.ctrlKey&&k==='0'){ajustar();puntero()}else if(!e.ctrlKey&&k==='s')bSon.click()});
 addEventListener('keyup',e=>{if(e.code==='Space'){e.preventDefault();espacio=false;if(!arr)vista.classList.remove('mover')}});
 addEventListener('blur',()=>{espacio=false;if(!arr)vista.classList.remove('mover')});
 new ResizeObserver(()=>{if(pag&&!$('#mesa').hidden){const cx=(ancho/2-ox)/esc,cy=(alto/2-oy)/esc;medir();ox=ancho/2-cx*esc;oy=alto/2-cy*esc;pinta(true)}}).observe(vista);
@@ -169,3 +169,6 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const sw=
   sw.register('sw.js').then(r=>{const mira=()=>{if(!document.hidden)r.update().catch(()=>{})};document.addEventListener('visibilitychange',mira);addEventListener('pageshow',mira);addEventListener('focus',mira)}).catch(console.error);
   sw.addEventListener('controllerchange',()=>{if(!habia){habia=true;return}nuevaVersion=true;if(!pag)location.reload()})}
 galeria();
+// botón de sonido: se recuerda en este equipo
+const bSon=$('#sonido');function verSonido(){const on=!Sonido.callado;bSon.setAttribute('aria-pressed',on);bSon.querySelector('.txt').textContent=on?'Sonido':'Sin sonido';bSon.setAttribute('aria-label',on?'Sonido al pintar: activado':'Sonido al pintar: apagado')}
+bSon.onclick=()=>{Sonido.silenciar(!Sonido.callado);verSonido()};verSonido();

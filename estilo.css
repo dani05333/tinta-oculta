@@ -98,3 +98,4 @@ button{touch-action:manipulation}.ico,.solo-cel{display:none}
 @media(max-height:520px) and (orientation:landscape){
  #mesa{grid-template:auto minmax(0,1fr) 104px/minmax(0,1fr) 150px;grid-template-areas:"b b" "v u" "c c"}
  #utiles{margin:6px 6px 6px 0;gap:6px}#materiales button{padding:7px 9px}#opciones{min-height:38px}}
+#sonido[aria-pressed=false]{opacity:.55;text-decoration:line-through}
