@@ -10,19 +10,20 @@
 </main>
 <section id="mesa" hidden>
   <div class="barra">
-    <button id="volver">← Láminas</button><span id="tema"></span>
+    <button id="volver" aria-label="Volver a las láminas">←<span class="txt"> Láminas</span></button><span id="tema"></span>
     <span class="prog"><i id="avance"></i></span><output id="pct">0%</output><span id="estado" role="status"></span>
     <span class="hueco"></span>
-    <button id="deshacer" title="Ctrl+Z">Deshacer</button><button id="rehacer" title="Ctrl+Y">Rehacer</button>
-    <button id="ver" aria-pressed="false" title="Tecla V">Ver sin líneas</button><button id="exportar">Guardar imagen</button>
+    <button id="deshacer" title="Ctrl+Z" aria-label="Deshacer"><span class="ico" aria-hidden="true">↶</span><span class="txt">Deshacer</span></button><button id="rehacer" title="Ctrl+Y" aria-label="Rehacer"><span class="ico" aria-hidden="true">↷</span><span class="txt">Rehacer</span></button>
+    <button id="ver" aria-pressed="false" title="Tecla V" aria-label="Ver sin líneas"><span class="ico" aria-hidden="true">◐</span><span class="txt">Ver sin líneas</span></button><button id="exportar" aria-label="Guardar imagen"><span class="ico" aria-hidden="true">↓</span><span class="txt">Guardar imagen</span></button>
   </div>
   <div id="vista"><canvas id="cPintura"></canvas><canvas id="cLineas"></canvas><svg id="punta" width="1" height="1" aria-hidden="true"></svg>
     <div class="zoom"><button id="dedo" aria-pressed="false" hidden title="Qué hace un dedo sobre la lámina">Un dedo: pinta</button><button id="menos" aria-label="Alejar">−</button><button id="ajustar" title="Tecla 0">Ajustar</button><button id="mas" aria-label="Acercar">+</button></div></div>
   <aside id="utiles"><div id="materiales"></div>
     <label>Grosor <input id="grosor" type="range" min="0" max="100"></label>
-    <label class="chk"><input id="adaptar" type="checkbox" checked> Punta que se adapta a los bordes</label>
+    <button id="opciones" class="solo-cel" aria-expanded="false">Opciones</button>
+    <div id="extras"><label class="chk"><input id="adaptar" type="checkbox" checked> Punta que se adapta a los bordes</label>
     <label class="chk"><input id="ayuda" type="checkbox"> No salirme de la línea</label>
-    <p class="tip"><span class="raton">Rueda: zoom<br>Botón derecho o espacio: mover</span><span class="tactil">Lápiz: pintar<br>Dos dedos: mover y zoom</span></p></aside>
+    <p class="tip"><span class="raton">Rueda: zoom<br>Botón derecho o espacio: mover</span><span class="tactil">Lápiz: pintar<br>Dos dedos: mover y zoom</span></p></div></aside>
   <div id="caja"><div id="nombreColor"></div><div id="colores"></div></div>
 </section>
 <dialog id="preparar"><form method="dialog"><h2></h2><h3>¿Cuántas zonas?</h3><div id="difs"></div><h3>¿Con qué empiezas?</h3><div id="mats"></div>
