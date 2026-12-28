@@ -1,5 +1,7 @@
 // Motor de pintura: cada píxel del papel se pinta de verdad, con textura según el material.
-const PW=LW*2, PH=LH*2, TQ=128, TX=PW/TQ, TY=PH/TQ, HECHO=.82;
+const TQ=128, HECHO=.82;let PW=LW*2, PH=LH*2, TX=PW/TQ, TY=PH/TQ;
+// cada lámina puede tener su tamaño: las de fotos respetan la proporción de la foto
+function medidas(w,h){LW=w;LH=h;PW=LW*2;PH=LH*2;TX=PW/TQ;TY=PH/TQ}
 const MATERIALES={
   lapiz:{n:'Lápiz de color',d:'Suave. Oscurece con cada pasada.',min:8,max:44,t:20},
   crayon:{n:'Crayón',d:'Ceroso, deja ver el grano del papel.',min:14,max:70,t:34},
@@ -18,12 +20,14 @@ const GRANO=new Float32Array(512*512), AGUA=new Float32Array(512*512), CERDA=new
  for(let i=0;i<256;i++)CERDA[i]=r();}
 
 class Lienzo{
-  constructor(){
+  constructor(){this.crear()}
+  crear(){
     this.cv=document.createElement('canvas');this.cv.width=PW;this.cv.height=PH;this.cx=this.cv.getContext('2d',{alpha:false});
     this.img=this.cx.createImageData(PW,PH);this.pix=this.img.data;this.ids=new Uint8Array(PW*PH);
   }
   papel(x,y){return 1-GRANO[(y&511)<<9|x&511]*.035}
   abrir(pag,cuadros){
+    if(this.cv.width!==PW||this.cv.height!==PH)this.crear();
     this.pag=pag;const P=this.pix;this.ids.fill(255);
     for(let y=0,i=0;y<PH;y++)for(let x=0;x<PW;x++,i+=4){const k=this.papel(x,y);P[i]=253*k;P[i+1]=251*k;P[i+2]=245*k;P[i+3]=255}
     for(const [t,v] of cuadros)this.poner(t,v);

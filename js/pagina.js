@@ -1,9 +1,10 @@
 // Convierte una ilustración en lámina misteriosa: zonas, números y contornos.
-const LW=1536, LH=1024;            // rejilla de zonas
+let LW=1536, LH=1024;              // rejilla de zonas (las fotos traen su propia proporción)
 const DIFICULTAD={facil:{n:'Tranquila',paso:74},media:{n:'Normal',paso:54},dificil:{n:'Paciente',paso:38}};
 function azar(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 async function crearPagina(dibujo,dif){
+  medidas(dibujo.mapa&&dibujo.ancho?dibujo.ancho*2:1536,dibujo.mapa&&dibujo.alto?dibujo.alto*2:1024);
   const N=LW*LH, S=DIFICULTAD[dif].paso;
   const propio=dibujo.mapa, fiel=!!dibujo.fiel, formas=propio&&fiel&&dibujo.v>=2; let px=null; // las fotos ya vienen convertidas en mapa de colores
   if(!propio){const img=new Image(); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgDe(dibujo)); await img.decode();

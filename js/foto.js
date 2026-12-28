@@ -1,6 +1,8 @@
 // Láminas hechas con fotos propias. Todo ocurre en este equipo: la foto no se envía a ninguna parte
-// y solo se guarda el mapa de colores ya simplificado (768x512, un color de la caja por punto).
-const FW=768, FH=512;
+// y solo se guarda el mapa de colores ya simplificado (unos 768x512 puntos, con la proporción de la foto).
+let FW=768, FH=512;
+// tamaño del mapa: misma superficie que 768x512, con la proporción de la foto y lados múltiplos de 32
+const tamFoto=(w,h)=>{const r=Math.min(3,Math.max(1/3,w/h)),a=Math.max(256,Math.round(Math.sqrt(768*512*r)/32)*32);return [a,Math.max(256,Math.round(a/r/32)*32)]};
 const Foto=(()=>{
   const lineal=v=>{v/=255;return v>.04045?((v+.055)/1.055)**2.4:v/12.92},f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
   const LIN=Float32Array.from({length:256},(_,i)=>lineal(i));
@@ -33,22 +35,23 @@ const Foto=(()=>{
     while(cs.length<Math.min(cuantos,ps.length)){let m=0,v=-1;ps.forEach((p,i)=>{const q=p.w*lejos[i];if(q>v){v=q;m=i}});if(lejos[m]<16)break;cs.push(ps[m].l);ps.forEach((p,i)=>lejos[i]=Math.min(lejos[i],D(p.l,ps[m].l)))}
     let g;for(let v=0;v<12;v++){g=cs.map(()=>[0,0,0,0,0,0,0]);for(const p of ps){let k=0,m=1e9;for(let i=0;i<cs.length;i++){const q=D(p.l,cs[i]);if(q<m){m=q;k=i}}const t=g[k];for(let j=0;j<3;j++){t[j]+=p.l[j]*p.w;t[j+3]+=p.rgb[j]*p.w}t[6]+=p.w}
       cs=cs.map((c,i)=>g[i][6]?[0,1,2].map(j=>g[i][j]/g[i][6]):c)}
-    const sale=[];g.map((t,i)=>({t,l:cs[i]})).filter(o=>o.t[6]).sort((x,y)=>y.t[6]-x.t[6]).forEach(o=>{if(sale.every(q=>D(q.l,o.l)>(sin?100:70)))sale.push(o)}); // sin tonos casi iguales
+    const sale=[];g.map((t,i)=>({t,l:cs[i]})).filter(o=>o.t[6]).sort((x,y)=>y.t[6]-x.t[6]).forEach(o=>{if(sale.every(q=>D(q.l,o.l)>(sin?100:40)))sale.push(o)}); // sin tonos casi iguales
     return sale.sort((x,y)=>y.l[0]-x.l[0]).map(o=>'#'+[3,4,5].map(j=>Math.round(o.t[j]/o.t[6]).toString(16).padStart(2,'0')).join(''))}
   // nombres: el color de la caja más parecido, distinguiendo los repetidos
   function nombrar(hexs,tinta=-1){const usados={};return hexs.map((hex,i)=>{const rgb=[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16)),l=lab(...rgb);let c=0,m=1e9;for(let k=0;k<48;k++){const v=dist(...l,k);if(v<m){m=v;c=k}}
     if(i===tinta)return {k:'f'+i,nombre:'Tinta de bordes',hex,i,rgb};
     const base=CAJA[c].nombre,q=usados[base]=(usados[base]||0)+1;return {k:'f'+i,nombre:q>1?base+' '+q:base,hex,i,rgb}})}
-  // Alisa la foto sin borrar sus bordes (filtro de Kuwahara): de los cuatro cuadrados que rodean
-  // cada punto se queda con el promedio del más parejo. Así el ruido, las texturas y los degradados
-  // suaves no se convierten en manchitas, y las formas conservan su silueta.
-  function alisar(d,R){const W=FW+1,N=W*(FH+1),Sr=new Float64Array(N),Sg=new Float64Array(N),Sb=new Float64Array(N),Q=new Float64Array(N),o=new Uint8ClampedArray(d.length);
-    for(let y=0;y<FH;y++){let r=0,g=0,b=0,q=0;for(let x=0;x<FW;x++){const i=(y*FW+x)*4,l=.299*d[i]+.587*d[i+1]+.114*d[i+2],k=(y+1)*W+x+1,u=y*W+x+1;r+=d[i];g+=d[i+1];b+=d[i+2];q+=l*l;Sr[k]=Sr[u]+r;Sg[k]=Sg[u]+g;Sb[k]=Sb[u]+b;Q[k]=Q[u]+q}}
-    for(let y=0;y<FH;y++)for(let x=0;x<FW;x++){let mv=1e18,br=0,bg=0,bb=0;
-      for(let c=0;c<4;c++){const x0=c&1?x:x-R,y0=c&2?y:y-R,a0=x0<0?0:x0,b0=y0<0?0:y0,a1=Math.min(FW,x0+R+1),b1=Math.min(FH,y0+R+1),n=(a1-a0)*(b1-b0),A=b1*W+a1,B=b0*W+a1,C=b1*W+a0,D=b0*W+a0;
-        const r=(Sr[A]-Sr[B]-Sr[C]+Sr[D])/n,g=(Sg[A]-Sg[B]-Sg[C]+Sg[D])/n,b=(Sb[A]-Sb[B]-Sb[C]+Sb[D])/n,l=.299*r+.587*g+.114*b,v=(Q[A]-Q[B]-Q[C]+Q[D])/n-l*l;if(v<mv){mv=v;br=r;bg=g;bb=b}}
-      const i=(y*FW+x)*4;o[i]=br;o[i+1]=bg;o[i+2]=bb;o[i+3]=255}
-    return o}
+  // Alisa la foto sin borrar sus bordes (transformada de dominio, Gastal y Oliveira 2011): el promedio
+  // corre a lo largo de la imagen pero se frena donde el color cambia de golpe. Las sombras suaves
+  // quedan como degradados lisos (y al pasarlas a colores salen bandas que siguen la forma, no manchas)
+  // y los bordes finos (cejas, boca, ojos) siguen nítidos.
+  function alisar(d,ss=16,sr=.28,vueltas=3){const n=FW*FH,I=[0,1,2].map(c=>{const C=new Float64Array(n);for(let i=0;i<n;i++)C[i]=d[i*4+c]/255;return C}),dx=new Float64Array(n),dy=new Float64Array(n),k=ss/sr;
+    const [R,G,B]=I;for(let y=0;y<FH;y++)for(let x=0;x<FW;x++){const i=y*FW+x;dx[i]=1+(x?k*(Math.abs(R[i]-R[i-1])+Math.abs(G[i]-G[i-1])+Math.abs(B[i]-B[i-1])):0);dy[i]=1+(y?k*(Math.abs(R[i]-R[i-FW])+Math.abs(G[i]-G[i-FW])+Math.abs(B[i]-B[i-FW])):0)}
+    for(let v=0;v<vueltas;v++){const s=ss*Math.sqrt(3)*2**(vueltas-v-1)/Math.sqrt(4**vueltas-1),A=Math.exp(-Math.SQRT2/s),Vx=new Float64Array(n),Vy=new Float64Array(n),lA=Math.log(A);for(let i=0;i<n;i++){Vx[i]=Math.exp(lA*dx[i]);Vy[i]=Math.exp(lA*dy[i])}
+      for(const C of I){
+        for(let y=0;y<FH;y++){const o=y*FW;for(let x=1;x<FW;x++)C[o+x]+=Vx[o+x]*(C[o+x-1]-C[o+x]);for(let x=FW-2;x>=0;x--)C[o+x]+=Vx[o+x+1]*(C[o+x+1]-C[o+x])}
+        for(let y=1;y<FH;y++){const o=y*FW;for(let x=0;x<FW;x++){const i=o+x;C[i]+=Vy[i]*(C[i-FW]-C[i])}}for(let y=FH-2;y>=0;y--){const o=y*FW;for(let x=0;x<FW;x++){const i=o+x;C[i]+=Vy[i+FW]*(C[i+FW]-C[i])}}}}
+    const o=new Uint8ClampedArray(d.length);for(let i=0;i<n;i++){o[i*4]=I[0][i]*255;o[i*4+1]=I[1][i]*255;o[i*4+2]=I[2][i]*255;o[i*4+3]=255}return o}
   // Junta las manchas chicas con la vecina de color más parecido, para que queden zonas que se puedan pintar
   function limpiar(M,K,P,minimo){const n=FW*FH,id=new Int32Array(n),pila=new Int32Array(n),orden=new Int32Array(n),cuenta=new Map();
     for(let vuelta=0;vuelta<4;vuelta++){id.fill(-1);let cambios=0;
@@ -58,19 +61,20 @@ const Foto=(()=>{
           if(p>=FW&&id[p-FW]<0&&M[p-FW]===c){id[p-FW]=s;pila[t++]=p-FW}if(p<n-FW&&id[p+FW]<0&&M[p+FW]===c){id[p+FW]=s;pila[t++]=p+FW}}
         if(m>=minimo||c===K)continue;cuenta.clear();
         for(let j=0;j<m;j++){const p=orden[j],x=p%FW;for(const q of [x>0?p-1:-1,x<FW-1?p+1:-1,p-FW,p+FW])if(q>=0&&q<n&&M[q]!==c&&M[q]!==K)cuenta.set(M[q],(cuenta.get(M[q])||0)+1)}
-        let mejor=-1,v=-1;for(const [k,b] of cuenta){const a=P[c],z=P[k],dd=Math.sqrt((a[0]-z[0])**2+(a[1]-z[1])**2+(a[2]-z[2])**2),sc=b/(1+dd/12);if(sc>v){v=sc;mejor=k}}
+        let mejor=-1,v=-1,cerca=1e9;for(const [k,b] of cuenta){const a=P[c],z=P[k],dd=Math.sqrt((a[0]-z[0])**2+(a[1]-z[1])**2+(a[2]-z[2])**2),sc=b/(1+dd/12);if(dd<cerca)cerca=dd;if(sc>v){v=sc;mejor=k}}
+        if(cerca>24&&m>=10)continue; // un detalle que contrasta (brillo del ojo, diente) se queda aunque sea chico
         if(mejor>=0){for(let j=0;j<m;j++)M[orden[j]]=mejor;cambios++}}
       if(!cambios)break}
     return M}
   // un poco más de color: las fotos suelen salir apagadas y los lápices se verían grises
-  const avivar=hex=>{const c=[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16)),l=.299*c[0]+.587*c[1]+.114*c[2];return '#'+c.map(v=>Math.round(Math.min(255,Math.max(0,l+(v-l)*1.15))).toString(16).padStart(2,'0')).join('')};
+  const avivar=hex=>{const c=[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16)),l=.299*c[0]+.587*c[1]+.114*c[2];return '#'+c.map(v=>Math.round(Math.min(255,Math.max(0,l+(v-l)*1.08))).toString(16).padStart(2,'0')).join('')};
   // lienzo de 768x512 ya encuadrado -> {mapa, paleta}
   function simplificar(cv,cuantos,bordes){
-    const n=FW*FH,d0=cv.getContext('2d').getImageData(0,0,FW,FH).data,T=bordes?trazos(d0,n):null,d=alisar(d0,4),paleta=extraer(d,n,cuantos-(T?1:0),T&&T.m).map(avivar),P=nombrar(paleta).map(c=>lab(...c.rgb)),K=P.length,cache=new Int16Array(32768).fill(-1);
+    const n=FW*FH,d0=cv.getContext('2d').getImageData(0,0,FW,FH).data,T=bordes?trazos(d0,n):null,d=alisar(d0),paleta=extraer(d,n,cuantos-(T?1:0),T&&T.m).map(avivar),P=nombrar(paleta).map(c=>lab(...c.rgb)),K=P.length,cache=new Int16Array(32768).fill(-1);
     let M=new Uint8Array(n);for(let i=0;i<n;i++){if(T&&T.m[i]){M[i]=K;continue}const r=d[i*4],g=d[i*4+1],b=d[i*4+2],k=(r>>3)<<10|(g>>3)<<5|b>>3;let c=cache[k];
       if(c<0){const l=lab(r,g,b);let m=1e9;for(let j=0;j<K;j++){const q=P[j],v=(l[0]-q[0])**2+(l[1]-q[1])**2+(l[2]-q[2])**2;if(v<m){m=v;c=j}}cache[k]=c}M[i]=c}
     // cada punto adopta el color más común a su alrededor; el centro pesa más para no perder trazos
-    for(const R of [3,2,1]){const o=new Uint8Array(n),t=new Uint16Array(K+1);
+    for(const R of [1]){const o=new Uint8Array(n),t=new Uint16Array(K+1);
       for(let y=0;y<FH;y++){t.fill(0);const y0=Math.max(0,y-R),y1=Math.min(FH-1,y+R);for(let x=0;x<R;x++)for(let j=y0;j<=y1;j++)t[M[j*FW+x]]++;
         for(let x=0;x<FW;x++){if(x+R<FW)for(let j=y0;j<=y1;j++)t[M[j*FW+x+R]]++;if(x-R>0)for(let j=y0;j<=y1;j++)t[M[j*FW+x-R-1]]--;
           const c0=M[y*FW+x],extra=R;if(c0===K){o[y*FW+x]=K;continue}t[c0]+=extra;let b=c0;for(let c=0;c<K;c++)if(t[c]>t[b])b=c;t[c0]-=extra;o[y*FW+x]=b}}M=o}
@@ -80,7 +84,8 @@ const Foto=(()=>{
   function ver(cv,{mapa:M,paleta}){const x=cv.getContext('2d'),im=x.createImageData(FW,FH),q=nombrar(paleta);for(let i=0;i<M.length;i++){const c=q[M[i]].rgb;im.data[i*4]=c[0];im.data[i*4+1]=c[1];im.data[i*4+2]=c[2];im.data[i*4+3]=255}x.putImageData(im,0,0)}
 
   const $f=s=>document.querySelector('#foto '+s),arch=document.querySelector('#archivoFoto'),dl=document.querySelector('#foto');let img=null,zf=1,cx=0,cy=0,mapa=null,reloj=0,alCrear=null;
-  const enc=$f('#encuadre'),res=$f('#resultado');for(const c of [enc,res]){c.width=FW;c.height=FH}const xe=enc.getContext('2d',{willReadFrequently:true});xe.imageSmoothingQuality='high';
+  const enc=$f('#encuadre'),res=$f('#resultado'),xe=enc.getContext('2d',{willReadFrequently:true});
+  function medir(){[FW,FH]=tamFoto(img.width,img.height);for(const c of [enc,res]){c.width=FW;c.height=FH}xe.imageSmoothingQuality='high'}
   function pintar(){const e=Math.max(FW/img.width,FH/img.height)*zf,mx=(img.width*e-FW)/2,my=(img.height*e-FH)/2;cx=Math.min(mx,Math.max(-mx,cx));cy=Math.min(my,Math.max(-my,cy));
     xe.drawImage(img,FW/2-img.width*e/2+cx,FH/2-img.height*e/2+cy,img.width*e,img.height*e);clearTimeout(reloj);mapa=null;reloj=setTimeout(calcular,220)}
   function calcular(){clearTimeout(reloj);mapa=simplificar(enc,+$f('[name=ncol]:checked').value,$f('#bordes').checked);ver(res,mapa)}
@@ -91,9 +96,9 @@ const Foto=(()=>{
   arch.onchange=async()=>{const a=arch.files[0];arch.value='';if(!a)return;const u=URL.createObjectURL(a);
     try{const im=new Image();im.src=u;await im.decode();const k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight));img=document.createElement('canvas');img.width=Math.max(1,Math.round(im.naturalWidth*k));img.height=Math.max(1,Math.round(im.naturalHeight*k));
       const x=img.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,img.width,img.height);x.drawImage(im,0,0,img.width,img.height);
-      zf=1;cx=cy=0;$f('#zoomFoto').value=0;$f('#nombreFoto').value='';pintar();$f('#bordes').checked=esDibujo(enc);dl.returnValue='no';dl.showModal()}
+      medir();zf=1;cx=cy=0;$f('#zoomFoto').value=0;$f('#nombreFoto').value='';pintar();$f('#bordes').checked=esDibujo(enc);dl.returnValue='no';dl.showModal()}
     catch(e){console.error(e);alert('No pude abrir esa imagen. Prueba con una foto JPG o PNG.')}finally{URL.revokeObjectURL(u)}};
-  dl.onclose=async()=>{clearTimeout(reloj);if(dl.returnValue==='crear'){if(!mapa)calcular();const p={id:'p'+Date.now().toString(36),titulo:$f('#nombreFoto').value.trim().slice(0,40)||'Mi foto',tema:'Mis fotos',fecha:Date.now(),fiel:!$f('#misterio').checked,v:2,...mapa};
+  dl.onclose=async()=>{clearTimeout(reloj);if(dl.returnValue==='crear'){if(!mapa)calcular();const p={id:'p'+Date.now().toString(36),titulo:$f('#nombreFoto').value.trim().slice(0,40)||'Mi foto',tema:'Mis fotos',fecha:Date.now(),fiel:!$f('#misterio').checked,v:2,ancho:FW,alto:FH,...mapa};
       try{await Guardado.guardarPropia(p);await alCrear(p)}catch(e){console.error(e);alert('No se pudo guardar la lámina: '+e.message)}}img=mapa=null};
   return {simplificar,nombrar,esDibujo,elegir:f=>{alCrear=f;arch.click()}}
 })();
