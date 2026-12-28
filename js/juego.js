@@ -84,7 +84,7 @@ function avance(){const p=lienzo.progreso(),t=terminada?100:Math.min(99,Math.flo
   $('#deshacer').disabled=!lienzo.atras.length;$('#rehacer').disabled=!lienzo.delante.length;return p}
 function tras(){const p=avance();mascara();sombra();pinta(true);programar();
   if(p>=.985&&!terminada){terminada=true;avance();verLineas(true);$('#tema').textContent=pag.dibujo.titulo;const f=$('#final');f.querySelector('h2').textContent=pag.dibujo.titulo;f.querySelector('img').src=mini(900);f.returnValue='';f.onclose=()=>{if(f.returnValue==='galeria')salir()};setTimeout(()=>f.showModal(),900)}}
-function verLineas(sin){sinLineas=sin;cL.style.opacity=sin?0:1;$('#ver').setAttribute('aria-pressed',sin);$('#ver').textContent=sin?'Ver líneas':'Ver sin líneas'}
+function verLineas(sin){sinLineas=sin;cL.style.opacity=sin?0:1;const t=sin?'Ver líneas':'Ver sin líneas',v=$('#ver');v.setAttribute('aria-pressed',sin);v.setAttribute('aria-label',t);v.querySelector('.txt').textContent=t}
 
 // ---------- guardado ----------
 let reloj=0,cola=Promise.resolve();
@@ -152,7 +152,7 @@ function zoom(f,x=ancho/2,y=alto/2){const min=Math.min(ancho/PW,alto/PH)*.8,n=Ma
 vista.addEventListener('wheel',e=>{e.preventDefault();if(!lienzo.trazo)zoom(Math.exp(-e.deltaY*.0014),...pos(e))},{passive:false});
 $('#mas').onclick=()=>zoom(1.35);$('#menos').onclick=()=>zoom(1/1.35);$('#ajustar').onclick=()=>{ajustar();puntero()};
 const des=()=>{if(!lienzo.trazo&&lienzo.deshacer())tras()},reh=()=>{if(!lienzo.trazo&&lienzo.rehacer())tras()};
-$('#deshacer').onclick=des;$('#rehacer').onclick=reh;$('#ver').onclick=()=>verLineas(!sinLineas);$('#volver').onclick=salir;
+$('#deshacer').onclick=des;$('#opciones').onclick=e=>{const u=$('#utiles'),a=u.classList.toggle('abierto');e.currentTarget.setAttribute('aria-expanded',a)};$('#rehacer').onclick=reh;$('#ver').onclick=()=>verLineas(!sinLineas);$('#volver').onclick=salir;
 $('#exportar').onclick=()=>lienzo.cv.toBlob(b=>entregar(b,`tinta-oculta-${clave}.png`));
 addEventListener('keydown',e=>{if(!pag||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase();
   if(e.ctrlKey&&k==='z'){e.preventDefault();e.shiftKey?reh():des()}else if(e.ctrlKey&&k==='y'){e.preventDefault();reh()}
