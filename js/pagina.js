@@ -21,7 +21,7 @@ async function crearPagina(dibujo,dif){
     const wx=x+Math.sin(y/S*2.1+x/S*.7)*S*.17, wy=y+Math.sin(x/S*2.3-y/S*.6)*S*.17;
     const ci=Math.floor(wx/S)+2, cj=Math.floor(wy/S)+2; let b=0,m=1e9;
     for(let j=Math.max(0,cj-1);j<=cj+1&&j<gh;j++)for(let i=Math.max(0,ci-1);i<=ci+1&&i<gw;i++){const k=j*gw+i,dx=wx-sx[k],dy=wy-sy[k],d=dx*dx+dy*dy;if(d<m){m=d;b=k}}
-    if(propio){clave[p]=(formas?0:b*64)+propio[(y>>1)*(LW>>1)+(x>>1)];continue} // fotos nuevas: las zonas siguen las formas, sin celdas
+    if(propio){clave[p]=b*64+propio[(y>>1)*(LW>>1)+(x>>1)];continue}
     const v=px[p]; clave[p]=b*64+(mapa.has(v)?mapa.get(v):cerca(v));
   }
   // 2. componentes conexas
@@ -56,7 +56,8 @@ async function crearPagina(dibujo,dif){
     if(padre[r]!==r||area[r]>S*S*.45) continue;
     let mejor=-1,m=0,otro=-1,mo=0;
     for(const [n,b] of vec[r]){ if(color[n]===color[r]){if(b>m){m=b;mejor=n}} else if(b>mo){mo=b;otro=n} }
-    const d=mejor>=0?mejor:(area[r]<(formas?S*S*.3:fiel?S*S*.05:propio?S*S*.14:150)||fiel&&fino(r))?otro:-1; if(d<0) continue;
+    // fotos nuevas: un trocito solo se junta con su mismo color, así las celdas nunca deforman la imagen
+    const d=mejor>=0?mejor:formas?(area[r]<30?otro:-1):(area[r]<(fiel?S*S*.05:propio?S*S*.14:150)||fiel&&fino(r))?otro:-1; if(d<0) continue;
     funde(r,d);
   }
   const nuevo=new Int32Array(area.length).fill(-1), zonas=[], z=new Uint16Array(N);
