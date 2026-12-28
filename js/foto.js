@@ -34,8 +34,9 @@ const Foto=(()=>{
   function esDibujo(cv){const d=cv.getContext('2d').getImageData(0,0,FW,FH).data;let k=0,t=0;for(let y=4;y<FH-4;y+=3)for(let x=4;x<FW-4;x+=3){const i=(y*FW+x)*4,D=j=>Math.abs(d[i]-d[j])+Math.abs(d[i+1]-d[j+1])+Math.abs(d[i+2]-d[j+2]);t++;if(D(i+12)<10&&D(i+12*FW)<10)k++}
     return k/t>.6&&!!trazos(d,FW*FH)}
   // Saca de la propia imagen los colores que mejor la representan
-  function extraer(d,n,cuantos,sin){
-    const cubos=new Map();for(let i=0;i<n;i++){if(sin&&sin[i])continue;const r=d[i*4],g=d[i*4+1],b=d[i*4+2],k=(r>>3)<<10|(g>>3)<<5|b>>3;let c=cubos.get(k);if(!c)cubos.set(k,c=[0,0,0,0]);c[0]+=r;c[1]+=g;c[2]+=b;c[3]++}
+  function extraer(d,n,cuantos,sin,det){
+    // los detalles (pupilas, iris, labios) pesan más, para que tengan un color propio aunque ocupen poco
+    const cubos=new Map();for(let i=0;i<n;i++){if(sin&&sin[i])continue;const r=d[i*4],g=d[i*4+1],b=d[i*4+2],k=(r>>3)<<10|(g>>3)<<5|b>>3,w=det&&det[i]?3:1;let c=cubos.get(k);if(!c)cubos.set(k,c=[0,0,0,0]);c[0]+=r*w;c[1]+=g*w;c[2]+=b*w;c[3]+=w}
     // la raíz da voz a los detalles pequeños (ojos, adornos) frente a los fondos grandes
     const ps=[...cubos.values()].filter(c=>c[3]>n*2e-5).map(c=>{const rgb=[c[0]/c[3],c[1]/c[3],c[2]/c[3]];return {rgb,l:lab(...rgb.map(Math.round)),w:Math.sqrt(c[3])}});
     const D=(p,q)=>(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;
@@ -61,13 +62,14 @@ const Foto=(()=>{
         for(let y=1;y<FH;y++){const o=y*FW;for(let x=0;x<FW;x++){const i=o+x;C[i]+=Vy[i]*(C[i-FW]-C[i])}}for(let y=FH-2;y>=0;y--){const o=y*FW;for(let x=0;x<FW;x++){const i=o+x;C[i]+=Vy[i+FW]*(C[i+FW]-C[i])}}}}
     const o=new Uint8ClampedArray(d.length);for(let i=0;i<n;i++){o[i*4]=I[0][i]*255;o[i*4+1]=I[1][i]*255;o[i*4+2]=I[2][i]*255;o[i*4+3]=255}return o}
   // Junta las manchas chicas con la vecina de color más parecido, para que queden zonas que se puedan pintar
-  function limpiar(M,K,P,minimo){const n=FW*FH,id=new Int32Array(n),pila=new Int32Array(n),orden=new Int32Array(n),cuenta=new Map();
+  function limpiar(M,K,P,minimo,det){const n=FW*FH,id=new Int32Array(n),pila=new Int32Array(n),orden=new Int32Array(n),cuenta=new Map();
     for(let vuelta=0;vuelta<4;vuelta++){id.fill(-1);let cambios=0;
-      for(let s=0;s<n;s++)if(id[s]<0){const c=M[s];let t=0,m=0,dentro=0;pila[t++]=s;id[s]=s;
+      for(let s=0;s<n;s++)if(id[s]<0){const c=M[s];let t=0,m=0,dentro=0,fin=0;pila[t++]=s;id[s]=s;
         while(t){const p=pila[--t];orden[m++]=p;const x=p%FW;let iguales=0;
           if(x>0&&M[p-1]===c){iguales++;if(id[p-1]<0){id[p-1]=s;pila[t++]=p-1}}if(x<FW-1&&M[p+1]===c){iguales++;if(id[p+1]<0){id[p+1]=s;pila[t++]=p+1}}
           if(p>=FW&&M[p-FW]===c){iguales++;if(id[p-FW]<0){id[p-FW]=s;pila[t++]=p-FW}}if(p<n-FW&&M[p+FW]===c){iguales++;if(id[p+FW]<0){id[p+FW]=s;pila[t++]=p+FW}}
-          if(iguales===4)dentro++}
+          if(iguales===4)dentro++;if(det&&det[p])fin++}
+        if(m>=4&&fin>=m*.5)continue; // es un detalle de la foto (ojo, pupila, labio): se queda
         // una franja de 1 o 2 puntos de ancho casi sin interior es el borde borroso entre dos colores (el halo), no una forma
         const franja=m<4000&&dentro<m*.2;
         if((m>=minimo&&!franja)||c===K)continue;cuenta.clear();
@@ -81,16 +83,27 @@ const Foto=(()=>{
   // un poco más de color: las fotos suelen salir apagadas y los lápices se verían grises
   const avivar=hex=>{const c=[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16)),l=.299*c[0]+.587*c[1]+.114*c[2];return '#'+c.map(v=>Math.round(Math.min(255,Math.max(0,l+(v-l)*1.08))).toString(16).padStart(2,'0')).join('')};
   // lienzo de 768x512 ya encuadrado -> {mapa, paleta}
+  // Detalles chicos y contrastados (pupilas, iris, brillo del ojo, comisuras, cejas finas): lo que es
+  // más oscuro o más claro que su entorno en un radio de 3 puntos. Un borde entre dos zonas grandes no cuenta.
+  function detalles(d,n){const l=new Float32Array(n),R=3;for(let i=0;i<n;i++)l[i]=(.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2])/2.55;
+    const pasa=(a,dx,dy,mayor)=>{const o=new Float32Array(n);for(let y=0;y<FH;y++)for(let x=0;x<FW;x++){let v=a[y*FW+x];for(let k=-R;k<=R;k++){const X=x+k*dx,Y=y+k*dy;if(X<0||Y<0||X>=FW||Y>=FH)continue;const w=a[Y*FW+X];if(mayor?w>v:w<v)v=w}o[y*FW+x]=v}return o};
+    const cierre=pasa(pasa(pasa(pasa(l,1,0,1),0,1,1),1,0,0),0,1,0),apertura=pasa(pasa(pasa(pasa(l,1,0,0),0,1,0),1,0,1),0,1,1),m=new Uint8Array(n);
+    for(let i=0;i<n;i++)if(cierre[i]-l[i]>14||l[i]-apertura[i]>14)m[i]=1;
+    // solo rasgos sueltos y chicos: una textura (tela, pelo, pasto) llena zonas grandes y no cuenta
+    const v=new Uint8Array(n);for(let i=0;i<n;i++)if(m[i]&&!v[i]){const g=[i];v[i]=1;for(let a=0;a<g.length;a++){const p=g[a],x=p%FW;for(const q of [x>0?p-1:-1,x<FW-1?p+1:-1,p-FW,p+FW])if(q>=0&&q<n&&m[q]&&!v[q]){v[q]=1;g.push(q)}}if(g.length>260||g.length<3)for(const q of g)m[q]=0}
+    const o=m.slice();for(let p=0;p<n;p++)if(m[p]){const x=p%FW;if(x)o[p-1]=1;if(x<FW-1)o[p+1]=1;if(p>=FW)o[p-FW]=1;if(p<n-FW)o[p+FW]=1}return o}
   function simplificar(cv,cuantos,bordes){
-    const n=FW*FH,d0=cv.getContext('2d').getImageData(0,0,FW,FH).data,d=alisar(d0),T=bordes?trazos(d0,n):null,paleta=extraer(d,n,cuantos-(T?1:0),T&&T.m).map(avivar),P=nombrar(paleta).map(c=>lab(...c.rgb)),K=P.length,cache=new Int16Array(32768).fill(-1);
+    const n=FW*FH,d0=cv.getContext('2d').getImageData(0,0,FW,FH).data,det=detalles(d0,n),d=alisar(d0,18,.3,3),fino=alisar(d0,4,.18,2);
+    for(let i=0;i<n;i++)if(det[i])for(let j=0;j<3;j++)d[i*4+j]=fino[i*4+j]; // en los detalles casi no se alisa
+    const T=bordes?trazos(d0,n):null,paleta=extraer(d,n,cuantos-(T?1:0),T&&T.m,det).map(avivar),P=nombrar(paleta).map(c=>lab(...c.rgb)),K=P.length,cache=new Int16Array(32768).fill(-1);
     let M=new Uint8Array(n);for(let i=0;i<n;i++){if(T&&T.m[i]){M[i]=K;continue}const r=d[i*4],g=d[i*4+1],b=d[i*4+2],k=(r>>3)<<10|(g>>3)<<5|b>>3;let c=cache[k];
       if(c<0){const l=lab(r,g,b);let m=1e9;for(let j=0;j<K;j++){const q=P[j],v=(l[0]-q[0])**2+(l[1]-q[1])**2+(l[2]-q[2])**2;if(v<m){m=v;c=j}}cache[k]=c}M[i]=c}
     // cada punto adopta el color más común a su alrededor; el centro pesa más para no perder trazos
     for(const R of [1]){const o=new Uint8Array(n),t=new Uint16Array(K+1);
       for(let y=0;y<FH;y++){t.fill(0);const y0=Math.max(0,y-R),y1=Math.min(FH-1,y+R);for(let x=0;x<R;x++)for(let j=y0;j<=y1;j++)t[M[j*FW+x]]++;
         for(let x=0;x<FW;x++){if(x+R<FW)for(let j=y0;j<=y1;j++)t[M[j*FW+x+R]]++;if(x-R>0)for(let j=y0;j<=y1;j++)t[M[j*FW+x-R-1]]--;
-          const c0=M[y*FW+x],extra=R;if(c0===K){o[y*FW+x]=K;continue}t[c0]+=extra;let b=c0;for(let c=0;c<K;c++)if(t[c]>t[b])b=c;t[c0]-=extra;o[y*FW+x]=b}}M=o}
-    M=limpiar(M,K,P,90);
+          const c0=M[y*FW+x],extra=R;if(c0===K||det[y*FW+x]){o[y*FW+x]=c0;continue}t[c0]+=extra;let b=c0;for(let c=0;c<K;c++)if(t[c]>t[b])b=c;t[c0]-=extra;o[y*FW+x]=b}}M=o}
+    M=limpiar(M,K,P,90,det);
     if(T)paleta.push(T.hex);
     return {mapa:M,paleta,tinta:T?K:-1}}
   function ver(cv,{mapa:M,paleta}){const x=cv.getContext('2d'),im=x.createImageData(FW,FH),q=nombrar(paleta);for(let i=0;i<M.length;i++){const c=q[M[i]].rgb;im.data[i*4]=c[0];im.data[i*4+1]=c[1];im.data[i*4+2]=c[2];im.data[i*4+3]=255}x.putImageData(im,0,0)}

@@ -58,7 +58,7 @@ async function crearPagina(dibujo,dif){
     let mejor=-1,m=0,otro=-1,mo=0;
     for(const [n,b] of vec[r]){ if(color[n]===color[r]){if(b>m){m=b;mejor=n}} else if(b>mo){mo=b;otro=n} }
     // fotos nuevas: un trocito solo se junta con su mismo color, así las celdas nunca deforman la imagen
-    const d=mejor>=0?mejor:formas?(area[r]<30?otro:-1):(area[r]<(fiel?S*S*.05:propio?S*S*.14:150)||fiel&&fino(r))?otro:-1; if(d<0) continue;
+    const d=mejor>=0?mejor:formas?(area[r]<10?otro:-1):(area[r]<(fiel?S*S*.05:propio?S*S*.14:150)||fiel&&fino(r))?otro:-1; if(d<0) continue;
     funde(r,d);
   }
   const nuevo=new Int32Array(area.length).fill(-1), zonas=[], z=new Uint16Array(N);
