@@ -93,7 +93,7 @@ function programar(){clearTimeout(reloj);$('#estado').textContent='Guardando…'
 function guardar(){clearTimeout(reloj);if(!pag||!lienzo.sucios.size)return cola;
   const ks=[...lienzo.sucios],k=clave,cu=ks.map(i=>[i,lienzo.copiar(i)]),o={avance:terminada?1:Math.min(.99,lienzo.progreso()),fin:terminada,dif:pag.dif,material:material==='goma'?'lapiz':material,fecha:Date.now(),mini:mini(480)};lienzo.sucios.clear();
   cola=cola.then(()=>Guardado.guardar(k,cu,o)).then(()=>{$('#estado').textContent='Guardado'},e=>{console.error(e);if(clave===k)ks.forEach(i=>lienzo.sucios.add(i));$('#estado').textContent='No se pudo guardar'});return cola}
-async function salir(){acaba();await guardar();galeria()}
+async function salir(){acaba();await guardar();if(nuevaVersion)return location.reload();galeria()}
 addEventListener('pagehide',()=>{acaba();guardar()});document.addEventListener('visibilitychange',()=>{if(document.hidden)guardar()});
 
 // ---------- ratón, lápiz óptico y teclado ----------
@@ -162,5 +162,10 @@ addEventListener('keyup',e=>{if(e.code==='Space'){e.preventDefault();espacio=fal
 addEventListener('blur',()=>{espacio=false;if(!arr)vista.classList.remove('mover')});
 new ResizeObserver(()=>{if(pag&&!$('#mesa').hidden){const cx=(ancho/2-ox)/esc,cy=(alto/2-oy)/esc;medir();ox=ancho/2-cx*esc;oy=alto/2-cy*esc;pinta(true)}}).observe(vista);
 navigator.storage?.persist?.().catch(()=>{});
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(console.error);
+// Versión nueva: al volver a la app se busca una actualización. Si llega, se recarga sola
+// en la galería, o al volver a ella si estás pintando, así no se pierde nada.
+let nuevaVersion=false;
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const sw=navigator.serviceWorker;let habia=!!sw.controller;
+  sw.register('sw.js').then(r=>{const mira=()=>{if(!document.hidden)r.update().catch(()=>{})};document.addEventListener('visibilitychange',mira);addEventListener('pageshow',mira);addEventListener('focus',mira)}).catch(console.error);
+  sw.addEventListener('controllerchange',()=>{if(!habia){habia=true;return}nuevaVersion=true;if(!pag)location.reload()})}
 galeria();
