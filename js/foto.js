@@ -97,6 +97,9 @@ const Foto=(()=>{
 
   const $f=s=>document.querySelector('#foto '+s),arch=document.querySelector('#archivoFoto'),dl=document.querySelector('#foto');let img=null,zf=1,cx=0,cy=0,mapa=null,reloj=0,alCrear=null;
   const enc=$f('#encuadre'),res=$f('#resultado'),xe=enc.getContext('2d',{willReadFrequently:true});
+  // dibujo escondido: otra lámina del juego cuyas líneas despistan, o ninguno
+  $f('#senuelo').insertAdjacentHTML('beforeend',DIBUJOS.map(d=>`<option value="${d.id}">${d.titulo}</option>`).join('')+'<option value="">Ninguno</option>');
+  const elegirSenuelo=()=>{const v=$f('#senuelo').value,id=v==='azar'?DIBUJOS[Math.floor(Math.random()*DIBUJOS.length)].id:v;return id?{senuelo:id}:{}};
   function medir(){[FW,FH]=tamFoto(img.width,img.height);for(const c of [enc,res]){c.width=FW;c.height=FH}xe.imageSmoothingQuality='high'}
   function pintar(){const e=Math.max(FW/img.width,FH/img.height)*zf,mx=(img.width*e-FW)/2,my=(img.height*e-FH)/2;cx=Math.min(mx,Math.max(-mx,cx));cy=Math.min(my,Math.max(-my,cy));
     xe.drawImage(img,FW/2-img.width*e/2+cx,FH/2-img.height*e/2+cy,img.width*e,img.height*e);clearTimeout(reloj);mapa=null;reloj=setTimeout(calcular,220)}
@@ -110,7 +113,7 @@ const Foto=(()=>{
       const x=img.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,img.width,img.height);x.drawImage(im,0,0,img.width,img.height);
       medir();zf=1;cx=cy=0;$f('#zoomFoto').value=0;$f('#nombreFoto').value='';pintar();$f('#bordes').checked=esDibujo(enc);dl.returnValue='no';dl.showModal()}
     catch(e){console.error(e);alert('No pude abrir esa imagen. Prueba con una foto JPG o PNG.')}finally{URL.revokeObjectURL(u)}};
-  dl.onclose=async()=>{clearTimeout(reloj);if(dl.returnValue==='crear'){if(!mapa)calcular();const p={id:'p'+Date.now().toString(36),titulo:$f('#nombreFoto').value.trim().slice(0,40)||'Mi foto',tema:'Mis fotos',fecha:Date.now(),fiel:!$f('#misterio').checked,v:2,ancho:FW,alto:FH,...mapa};
+  dl.onclose=async()=>{clearTimeout(reloj);if(dl.returnValue==='crear'){if(!mapa)calcular();const p={id:'p'+Date.now().toString(36),titulo:$f('#nombreFoto').value.trim().slice(0,40)||'Mi foto',tema:'Mis fotos',fecha:Date.now(),fiel:!$f('#misterio').checked,v:2,...elegirSenuelo(),ancho:FW,alto:FH,...mapa};
       try{await Guardado.guardarPropia(p);await alCrear(p)}catch(e){console.error(e);alert('No se pudo guardar la lámina: '+e.message)}}img=mapa=null};
   return {simplificar,nombrar,esDibujo,elegir:f=>{alCrear=f;arch.click()}}
 })();
