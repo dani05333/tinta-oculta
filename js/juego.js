@@ -49,7 +49,7 @@ function cuadro(){pideP=false;if(!pag)return;if(lienzo.trazo)lienzo.volcar();
   xP.setTransform(1,0,0,1,0,0);xP.clearRect(0,0,cP.width,cP.height);xP.setTransform(esc*dpr,0,0,esc*dpr,ox*dpr,oy*dpr);xP.imageSmoothingEnabled=true;xP.drawImage(lienzo.cv,0,0);
   if(pideL){pideL=false;lineas()}}
 const cMask=document.createElement('canvas');cMask.width=LW;cMask.height=LH;const xMask=cMask.getContext('2d');
-function mascara(){if(buscar<0)return;const im=xMask.createImageData(LW,LH),u=new Uint32Array(im.data.buffer),vx=(ancho/2-ox)/esc/2,vy=(alto/2-oy)/esc/2,ok=new Uint8Array(pag.zonas.length);
+function mascara(){if(buscar<0)return;if(cMask.width!==LW||cMask.height!==LH){cMask.width=LW;cMask.height=LH}const im=xMask.createImageData(LW,LH),u=new Uint32Array(im.data.buffer),vx=(ancho/2-ox)/esc/2,vy=(alto/2-oy)/esc/2,ok=new Uint8Array(pag.zonas.length);
   // solo las 8 más cercanas al centro de la vista: señalarlas todas delataría el dibujo
   pag.zonas.map((o,i)=>[Math.hypot(o.x-vx,o.y-vy),i]).filter(([,i])=>pag.zonas[i].color===buscar&&!lienzo.hecha(i)).sort((a,b)=>a[0]-b[0]).slice(0,8).forEach(([,i])=>ok[i]=1);for(let p=0;p<u.length;p++)if(ok[pag.z[p]])u[p]=0xa03fb6f4;xMask.putImageData(im,0,0)}
 // los bordes por pintar se insinúan en gris para guiarte
@@ -88,7 +88,7 @@ function verLineas(sin){sinLineas=sin;cL.style.opacity=sin?0:1;const t=sin?'Ver 
 
 // ---------- guardado ----------
 let reloj=0,cola=Promise.resolve();
-function mini(w){const c=document.createElement('canvas');c.width=w;c.height=w*2/3;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(lienzo.cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}
+function mini(w){const c=document.createElement('canvas');c.width=w;c.height=Math.round(w*PH/PW);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(lienzo.cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}
 function programar(){clearTimeout(reloj);$('#estado').textContent='Guardando…';reloj=setTimeout(guardar,500)}
 function guardar(){clearTimeout(reloj);if(!pag||!lienzo.sucios.size)return cola;
   const ks=[...lienzo.sucios],k=clave,cu=ks.map(i=>[i,lienzo.copiar(i)]),o={avance:terminada?1:Math.min(.99,lienzo.progreso()),fin:terminada,dif:pag.dif,material:material==='goma'?'lapiz':material,fecha:Date.now(),mini:mini(480)};lienzo.sucios.clear();
