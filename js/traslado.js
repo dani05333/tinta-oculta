@@ -19,7 +19,7 @@ async function desempaquetar(archivo){
   const validas=new Set(DIBUJOS.flatMap(d=>Object.keys(DIFICULTAD).map(f=>d.id+'-'+f))),sale=[],propias=[];let o=n2+1;
   for(const {k,obra,c,propia:p} of JSON.parse(t.decode(b.subarray(n1+1,n2)))){
     if(p){const mapa=b.slice(o,o+=FW*FH);if(!/^p[a-z0-9]{6,14}$/.test(p.id)||typeof p.titulo!=='string'||mapa.length!==FW*FH||(p.paleta&&!(Array.isArray(p.paleta)&&p.paleta.length<=48&&p.paleta.every(h=>/^#[0-9a-f]{6}$/.test(h))))||mapa.some(v=>v>=(p.paleta||CAJA).length))throw malo();
-      propias.push({id:p.id,titulo:p.titulo.slice(0,40),tema:'Mis fotos',fecha:+p.fecha||Date.now(),mapa,fiel:!!p.fiel,tinta:Number.isInteger(p.tinta)?p.tinta:-1,...(p.paleta&&{paleta:p.paleta})});for(const f of Object.keys(DIFICULTAD))validas.add(p.id+'-'+f);continue}
+      propias.push({id:p.id,titulo:p.titulo.slice(0,40),tema:'Mis fotos',fecha:+p.fecha||Date.now(),mapa,fiel:!!p.fiel,v:+p.v||1,tinta:Number.isInteger(p.tinta)?p.tinta:-1,...(p.paleta&&{paleta:p.paleta})});for(const f of Object.keys(DIFICULTAD))validas.add(p.id+'-'+f);continue}
     if(!Array.isArray(c)||!obra||!/^data:image\/jpeg;base64,/.test(obra.mini)||o+c.length*CUADRO*5>b.length||c.some(i=>!(i>=0&&i<384)))throw malo();
     const cu=c.map(i=>{const p=b.slice(o,o+CUADRO*4),d=b.slice(o+CUADRO*4,o+CUADRO*5);o+=CUADRO*5;return [i,{p,d}]});if(validas.has(k))sale.push([k,cu,obra])}
   return {sale,propias}}

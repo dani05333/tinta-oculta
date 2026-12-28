@@ -21,8 +21,8 @@ function muestra(i){ // papel con celdas al azar: no revela nada
   x.beginPath();for(let a=0;a<=10;a++)for(let b=0;b<=7;b++){const p=g[a*8+b];for(const q of [a<10&&g[a*8+8+b],b<7&&g[a*8+b+1]])if(q){x.moveTo(...p);x.lineTo(...q)}x.fillText(1+(r()*24|0),p[0]+15,p[1]+24)}x.stroke();return c}
 function preparar(d,i,obras,o){
   const dl=$('#preparar');dl.querySelector('h2').textContent=nombre(d,i,o?.fin);$('#eliminar').hidden=!d.mapa;
-  const radio=(n,v,t,s,on)=>`<label><input type="radio" name="${n}" value="${v}" ${on?'checked':''}>${t}<small>${s}</small></label>`,sug=o?.dif||'media',av={facil:'Unas 350',media:'Unas 600',dificil:'Más de 1000'};
-  $('#difs').innerHTML=Object.entries(DIFICULTAD).map(([k,f])=>{const g=obras.get(d.id+'-'+k);return radio('dif',k,f.n,g?`Llevas ${Math.floor(g.avance*100)}%`:av[k]+' zonas',k===sug)}).join('');
+  const radio=(n,v,t,s,on)=>`<label><input type="radio" name="${n}" value="${v}" ${on?'checked':''}>${t}<small>${s}</small></label>`,sug=o?.dif||'media',av={facil:'Unas 350 zonas',media:'Unas 600 zonas',dificil:'Más de 1000 zonas'};
+  $('#difs').innerHTML=Object.entries(DIFICULTAD).map(([k,f])=>{const g=obras.get(d.id+'-'+k);return radio('dif',k,f.n,g?`Llevas ${Math.floor(g.avance*100)}%`:av[k],k===sug)}).join('');
   $('#mats').innerHTML=Object.entries(MATERIALES).filter(([k])=>k!=='goma').map(([k,m])=>radio('mat',k,m.n,m.d,k===(o?.material||'lapiz'))).join('');
   const el=()=>dl.querySelector('[name=dif]:checked').value,act=()=>$('#borrar').hidden=!obras.has(d.id+'-'+el());$('#difs').onchange=act;act();
   dl.returnValue='no';dl.onclose=async()=>{const f=el(),m=dl.querySelector('[name=mat]:checked').value;
